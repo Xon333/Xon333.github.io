@@ -11,10 +11,28 @@ uniform vec2 uResolution;
 uniform vec3 uPointer;
 out vec4 pixel;
 
-vec2 hash(vec2 p) {
-  vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+// The outer vertices sit beyond the viewport so the slab still covers it as the view shifts.
+const vec3 vertices[16] = vec3[16](
+  vec3(-0.15, -0.15,  0.01), vec3(0.18, -0.15,  0.08), vec3(0.64, -0.15, -0.12), vec3(1.15, -0.15,  0.02),
+  vec3(-0.15,  0.14, -0.12), vec3(0.28,  0.32,  0.13), vec3(0.69,  0.17, -0.06), vec3(1.15,  0.37,  0.11),
+  vec3(-0.15,  0.59,  0.07), vec3(0.20,  0.75, -0.06), vec3(0.75,  0.66,  0.15), vec3(1.15,  0.80, -0.12),
+  vec3(-0.15,  1.15, -0.11), vec3(0.34,  1.15,  0.06), vec3(0.61,  1.15, -0.07), vec3(1.15,  1.15,  0.09)
+);
+
+const ivec3 facets[18] = ivec3[18](
+  ivec3(0, 1, 5), ivec3(0, 5, 4), ivec3(1, 2, 5), ivec3(2, 6, 5), ivec3(2, 3, 7), ivec3(2, 7, 6),
+  ivec3(4, 5, 8), ivec3(5, 9, 8), ivec3(5, 6, 10), ivec3(5, 10, 9), ivec3(6, 7, 10), ivec3(7, 11, 10),
+  ivec3(8, 9, 12), ivec3(9, 13, 12), ivec3(9, 10, 14), ivec3(9, 14, 13), ivec3(10, 11, 15), ivec3(10, 15, 14)
+);
+
+float cross2(vec2 a, vec2 b) {
+  return a.x * b.y - a.y * b.x;
+}
+
+float hash(vec2 p) {
+  vec3 q = fract(p.xyx * 0.1031);
   q += dot(q, q.yzx + 33.33);
-  return fract((q.xx + q.yz) * q.zy);
+  return fract((q.x + q.y) * q.z);
 }
 
 float noise(vec2 p) {
@@ -22,104 +40,104 @@ float noise(vec2 p) {
   vec2 f = fract(p);
   vec2 t = f * f * (3.0 - 2.0 * f);
   return mix(
-    mix(hash(cell).x, hash(cell + vec2(1, 0)).x, t.x),
-    mix(hash(cell + vec2(0, 1)).x, hash(cell + vec2(1, 1)).x, t.x),
+    mix(hash(cell), hash(cell + vec2(1, 0)), t.x),
+    mix(hash(cell + vec2(0, 1)), hash(cell + vec2(1, 1)), t.x),
     t.y
   );
 }
 
-// Keep the two nearest seeds to estimate distance to the fractured cell wall.
-float fracture(vec2 p, out vec2 local, out vec2 variation) {
-  vec2 cell = floor(p);
-  vec2 f = fract(p);
-  float first = 8.0;
-  float second = 8.0;
-  local = vec2(0);
-  vec2 neighbor = vec2(0);
-  for (int y = -1; y <= 1; y++) {
-    for (int x = -1; x <= 1; x++) {
-      vec2 offset = vec2(x, y);
-      vec2 seed = hash(cell + offset);
-      vec2 r = offset + 0.15 + 0.70 * seed - f;
-      float distanceSquared = dot(r, r);
-      if (distanceSquared < first) {
-        second = first;
-        neighbor = local;
-        first = distanceSquared;
-        local = r;
-        variation = seed;
-      } else if (distanceSquared < second) {
-        second = distanceSquared;
-        neighbor = r;
-      }
-    }
+// Project the shared 3D vertices along the view rays, then recover the point on the hit face.
+void traceSlab(vec2 uv, vec2 parallax, out vec3 a, out vec3 b, out vec3 c, out vec3 weights) {
+  weights = vec3(1, 0, 0);
+  for (int i = 0; i < facets.length(); i++) {
+    ivec3 face = facets[i];
+    a = vertices[face.x];
+    b = vertices[face.y];
+    c = vertices[face.z];
+    vec2 pa = a.xy + parallax * a.z - uv;
+    vec2 pb = b.xy + parallax * b.z - uv;
+    vec2 pc = c.xy + parallax * c.z - uv;
+    weights = vec3(cross2(pb, pc), cross2(pc, pa), cross2(pa, pb));
+    if (all(greaterThanEqual(weights, vec3(-1e-7)))) break;
   }
-  return (second - first) / max(2.0 * length(neighbor - local), 0.001);
+  weights /= weights.x + weights.y + weights.z;
+}
+
+// GGX specular with Smith masking and Schlick Fresnel for dielectric glass (F0 ≈ 4%).
+float reflectGlass(vec3 normal, vec3 view, vec3 light, float roughness) {
+  vec3 halfway = normalize(light + view);
+  float noL = max(dot(normal, light), 0.0);
+  float noV = max(dot(normal, view), 0.001);
+  float noH = clamp(dot(normal, halfway), 0.0, 1.0);
+  float voH = clamp(dot(view, halfway), 0.0, 1.0);
+  float alpha = roughness * roughness;
+  float alphaSquared = alpha * alpha;
+  float spread = noH * noH * (alphaSquared - 1.0) + 1.0;
+  float distribution = alphaSquared / (3.141593 * spread * spread);
+  float visibility = 0.5 / max(
+    noL * sqrt(noV * noV * (1.0 - alphaSquared) + alphaSquared) +
+    noV * sqrt(noL * noL * (1.0 - alphaSquared) + alphaSquared), 0.001
+  );
+  float fresnel = 0.04 + 0.96 * pow(1.0 - voH, 5.0);
+  return distribution * visibility * fresnel * noL;
 }
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uResolution;
-  float scale = min(uResolution.y, uResolution.x * 1.7);
-  vec2 screen = (uv - 0.5) * uResolution / scale;
-  // Foreshorten distant chips on the slab and displace the relief a few pixels.
-  vec2 plane = screen * vec2(1.0, 1.25) * (6.6 / (1.0 + 0.43 * screen.y));
-  vec2 pointerOffset = (uPointer.xy - 0.5) * uPointer.z;
-  vec2 p = plane + pointerOffset * (0.025 + 0.055 * noise(plane * 0.55));
-  p = mat2(0.94, 0.34, -0.34, 0.94) * p;
+  vec2 extent = vec2(clamp(uResolution.x / uResolution.y, 0.70, 2.0), 1.0);
+  vec2 viewShift = (uPointer.xy - 0.5) * (0.10 * uPointer.z);
+  vec3 a, b, c, weights;
+  traceSlab(uv, viewShift / extent, a, b, c, weights);
+  a.xy *= extent;
+  b.xy *= extent;
+  c.xy *= extent;
+  vec3 surface = a * weights.x + b * weights.y + c * weights.z;
+  vec3 faceCross = cross(b - a, c - a);
+  float area = length(faceCross);
+  vec3 faceNormal = faceCross / area;
 
-  float knots = noise(p * 2.2);
-  float chips = noise(p * 12.0);
-  float grain = noise(p * 54.0);
-  float stress = noise(p * 0.85 + 9.0);
-  vec2 warped = p + 0.32 * vec2(knots - 0.5, noise(p * 2.2 + 23.0) - 0.5);
-  warped += 0.10 * vec2(chips - 0.5, noise(p * 9.0 + 11.0) - 0.5);
+  // Each barycentric coordinate measures distance from the opposite edge.
+  vec3 edgeA = c - b;
+  vec3 edgeB = a - c;
+  vec3 edgeC = b - a;
+  vec3 edgeDistances = weights * area / vec3(length(edgeA), length(edgeB), length(edgeC));
+  float edge = min(edgeDistances.x, min(edgeDistances.y, edgeDistances.z));
+  vec3 edgeTangent = edge == edgeDistances.x ? edgeA : (edge == edgeDistances.y ? edgeB : edgeC);
+  float bevel = 1.0 - smoothstep(0.0, 0.008, edge);
+  vec3 outward = cross(normalize(edgeTangent), faceNormal);
 
-  vec2 local;
-  vec2 variation;
-  float edge = fracture(warped, local, variation);
-  float seamWidth = mix(0.012, 0.057, knots);
-  float seamDepth = mix(0.28, 1.0, smoothstep(0.18, 0.67, stress));
-  float ledge = smoothstep(0.006, seamWidth, edge);
-  float plate = smoothstep(0.01, 0.13, edge);
-  float rim = ledge * (1.0 - smoothstep(seamWidth, 0.14, edge));
+  // Shallow shell-like ripples and fine grain perturb the glass within each plane.
+  vec2 center = (a.xy + b.xy + c.xy) / 3.0;
+  float variation = hash(center * 19.0);
+  vec2 shell = (surface.xy - center + vec2(0.11, -0.15)) * vec2(0.82, 1.1);
+  float ripple = sin(length(shell) * 157.0 + 1.5 * noise(surface.xy * 17.0));
+  float grain = noise(surface.xy * 235.0);
+  float microDepth = 0.000075 * ripple + 0.00007 * (grain - 0.5);
+  vec2 microSlope = vec2(dFdx(microDepth), dFdy(microDepth)) * uResolution / extent;
+  vec3 normal = normalize(faceNormal + 0.52 * bevel * outward - vec3(microSlope, 0.0) * (1.0 - bevel));
+  float roughness = mix(0.40 + 0.07 * variation + 0.05 * grain, 0.28, bevel);
 
-  // Offset, unequal-radius arcs give each chip a different conchoidal break.
-  float arc = length(local * vec2(0.76, 1.17) + variation - 0.5);
-  float rings = arc * mix(23.0, 42.0, variation.x) + 1.25 * knots;
-  float scallops = pow(0.5 + 0.5 * sin(rings), 3.0);
-  float chipMask = smoothstep(0.23, 0.76, knots + 0.25 * chips) * plate;
-  float split = dot(local, vec2(mix(-0.9, 0.9, variation.x), 0.7)) + 0.07 * chips;
-  float flake = smoothstep(-0.018, 0.018, split) * smoothstep(0.38, 0.76, variation.y);
-  float height = 0.058 * ledge * seamDepth + plate * (0.029 + 0.035 * variation.y);
-  height += plate * dot(local, (variation - 0.5) * 0.19);
-  height += plate * flake * 0.048 + 0.023 * scallops * chipMask + 0.040 * knots;
-  height += 0.014 * chips + 0.0040 * grain;
+  vec3 view = normalize(vec3(-viewShift, 1.0));
+  vec3 keyPosition = vec3(-0.77, 1.62, 0.72);
+  vec3 key = normalize(keyPosition - surface);
+  float sky = sqrt(max(dot(faceNormal, key), 0.0));
+  float exposure = mix(0.75, 1.0, smoothstep(0.05, 0.9, uv.y + 0.30 * (1.0 - uv.x)));
+  vec3 glass = mix(vec3(0.0012, 0.0015, 0.0018), vec3(0.0040, 0.0044, 0.0056), variation);
+  vec3 color = glass * (0.65 + 0.65 * sky + 0.025 * ripple) * exposure;
+  color *= mix(0.69, 1.0, smoothstep(0.0, 0.003, edge));
 
-  // Screen derivatives of the height field give the grazing light its normal.
-  float slopeX = dFdx(height) / dFdx(plane.x);
-  float slopeY = (dFdy(height) - slopeX * dFdy(plane.x)) / dFdy(plane.y);
-  vec3 normal = normalize(vec3(-slopeX, -slopeY, 1.0));
-  vec3 light = normalize(vec3(-0.88, 0.60, 0.22));
-  vec3 view = normalize(vec3(-0.16 * screen.x, -0.17 - 0.25 * screen.y, 1.0));
-  float facing = max(dot(normal, light), 0.0);
-  float roughness = clamp(0.65 + 0.25 * chips - 0.30 * rim, 0.35, 0.9);
-  float gloss = mix(48.0, 10.0, roughness);
-  float reflection = pow(max(dot(normal, normalize(light + view)), 0.0), gloss);
+  vec3 keyReflection = vec3(0.86, 0.95, 1.0) * 0.22 * reflectGlass(normal, view, key, roughness);
+  vec2 reach = uPointer.xy * extent - surface.xy;
+  vec3 pointerLight = normalize(vec3(reach + vec2(-0.20, 0.10), 0.28 - 0.30 * surface.z));
+  float falloff = exp(-7.0 * dot(reach, reach)) * uPointer.z;
+  vec3 pointerReflection = vec3(0.74, 0.94, 1.0) * 0.16 * falloff * reflectGlass(normal, view, pointerLight, roughness);
+  vec3 reflection = keyReflection * exposure + pointerReflection;
+  color += reflection / (1.0 + reflection * mix(350.0, 72.0, bevel));
 
-  float exposure = mix(0.48, 1.05, smoothstep(0.0, 1.48, uv.y + 0.64 * (1.0 - uv.x)));
-  float occlusion = 1.0 - 0.63 * seamDepth * (1.0 - ledge);
-  vec3 glass = mix(vec3(4, 5, 6), vec3(11, 12, 14), 0.26 * variation.x + 0.40 * knots + 0.34 * chips);
-  vec3 color = glass * (0.53 + exposure * (0.35 + 1.30 * facing)) * occlusion;
-  color += vec3(26, 29, 31) * reflection * facing * exposure * (0.25 + 0.75 * rim);
-  color += vec3(8, 9, 10) * scallops * chipMask * facing;
-
-  vec2 toPointer = (uPointer.xy - uv) * uResolution / scale;
-  float falloff = exp(-12.0 * dot(toPointer, toPointer));
-  vec3 pointerLight = normalize(vec3(toPointer + vec2(-0.19, 0.12), 0.21));
-  float glint = pow(max(dot(normal, normalize(pointerLight + view)), 0.0), 22.0);
-  color += vec3(8, 16, 19) * glint * rim * falloff * uPointer.z;
-  color += vec3((grain - 0.5) * 1.8);
-  pixel = vec4(color / 255.0, 1.0);
+  // Encode linear light as sRGB and dither the darkest tones before quantization.
+  vec3 srgb = mix(12.92 * color, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055,
+    step(vec3(0.0031308), color));
+  pixel = vec4(srgb + (hash(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
 
 function createProgram(gl) {
