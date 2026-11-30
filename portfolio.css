@@ -23,10 +23,17 @@ body {
   min-height: 100vh;
   min-height: 100svh;
   margin: 0;
-  background:
-    radial-gradient(ellipse at 18% 0%, #171a1c, transparent 63%),
-    radial-gradient(ellipse at 84% 100%, #0e1012, transparent 55%),
-    var(--obsidian);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  background: var(--obsidian) center / cover no-repeat;
+  background-image:
+    linear-gradient(rgb(6 7 8 / 0.82), rgb(6 7 8 / 0.82)),
+    url("./assets/obsidian-bg.webp");
 }
 
 .obsidian {
