@@ -1,5 +1,4 @@
-const stage = document.querySelector('.terminal-stage');
-const terminal = stage.querySelector('.terminal');
+const terminal = document.querySelector('.terminal');
 const list = terminal.querySelector('.project-list');
 const projects = Array.from(list.querySelectorAll('a'));
 const stanza = list.querySelector('[href="/stanza/"]');
@@ -11,10 +10,12 @@ const privacyFields = terminal.querySelectorAll('[data-privacy-field]');
 const privacyLink = document.querySelector('#project-privacy');
 const position = document.querySelector('#project-position');
 const status = document.querySelector('#selection-status');
-const tilt = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
 
 let selected = projects[0];
 let hovered = null;
+let wheelDistance = 0;
+let wheelStepped = false;
+let wheelIdle;
 
 terminal.querySelector('.keyboard-help').hidden = false;
 
@@ -76,6 +77,11 @@ terminal.addEventListener('focusout', (event) => {
   select(hovered ?? projects[0], hovered ? 'Pointer' : 'Ready');
 });
 
+function nextProject(project, step) {
+  const index = projects.indexOf(project);
+  return projects[(index + step + projects.length) % projects.length];
+}
+
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
   if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
@@ -83,28 +89,32 @@ document.addEventListener('keydown', (event) => {
   if (focused !== document.body && !projects.includes(focused)) return;
 
   event.preventDefault();
-  const current = projects.indexOf(focused === document.body ? selected : focused);
   const step = event.key === 'ArrowDown' ? 1 : -1;
-  projects[(current + step + projects.length) % projects.length].focus();
+  nextProject(focused === document.body ? selected : focused, step).focus();
 });
 
-function resetTilt() {
-  terminal.style.removeProperty('--tilt-x');
-  terminal.style.removeProperty('--tilt-y');
-}
+window.addEventListener('wheel', (event) => {
+  const mode = event.deltaMode;
+  if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
 
-stage.addEventListener('pointermove', (event) => {
-  if (!tilt.matches || event.pointerType !== 'mouse') return;
-  // Layout measurements stay fixed as the glass tilts.
-  const bounds = stage.getBoundingClientRect();
-  const x = (event.clientX - bounds.left - terminal.offsetLeft) / terminal.offsetWidth - 0.5;
-  const y = (event.clientY - bounds.top - terminal.offsetTop) / terminal.offsetHeight - 0.5;
-  if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) {
-    resetTilt();
-    return;
-  }
-  terminal.style.setProperty('--tilt-x', `${y * -4}deg`);
-  terminal.style.setProperty('--tilt-y', `${x * 4}deg`);
-});
+  // Step once per gesture and let its momentum finish before accepting another.
+  clearTimeout(wheelIdle);
+  wheelIdle = setTimeout(() => {
+    wheelDistance = 0;
+    wheelStepped = false;
+  }, 160);
+  if (wheelStepped) return;
 
-stage.addEventListener('pointerleave', resetTilt);
+  const pixelsPerUnit = mode === WheelEvent.DOM_DELTA_LINE ? 16
+    : mode === WheelEvent.DOM_DELTA_PAGE ? window.innerHeight
+    : 1;
+  wheelDistance += event.deltaY * pixelsPerUnit;
+  if (Math.abs(wheelDistance) < 24) return;
+
+  wheelStepped = true;
+  hovered = null;
+  const project = nextProject(selected, Math.sign(wheelDistance));
+  const focused = document.activeElement;
+  if (projects.includes(focused) || focused === privacyLink) project.focus({ preventScroll: true });
+  select(project, 'Scroll');
+}, { passive: true });
