@@ -3,94 +3,81 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111111">
-  <meta name="description" content="Selected software projects by Otis H. Z. (Xon333).">
-  <title>Otis H. Z. · Projects</title>
+  <meta name="theme-color" content="#111314">
+  <meta name="description" content="Explore software projects by Xon333.">
+  <title>Xon333 · Projects</title>
   <link rel="canonical" href="https://otishz.com/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&amp;family=Space+Grotesk:wght@400;600&amp;display=swap">
   <link rel="stylesheet" href="/portfolio.css">
+  <script type="module" src="/portfolio.js"></script>
 </head>
 <body>
   <header class="site-header frame">
-    <a class="wordmark" href="/" aria-label="Xon333 home"><span aria-hidden="true">&gt;_</span> Xon333</a>
-    <nav aria-label="Main navigation">
-      <a href="#projects">Projects</a>
-      <a href="https://github.com/Xon333">GitHub <span aria-hidden="true">↗</span></a>
-    </nav>
+    <a class="wordmark" href="/">Xon333</a>
+    <a href="https://github.com/Xon333">GitHub <span aria-hidden="true">↗</span></a>
   </header>
 
-  <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy frame">
-        <h1 id="hero-title">Otis H. Z.</h1>
-        <p>Terminal tools, macOS apps, and experiments.</p>
+  <main class="terminal-stage">
+    <section class="terminal" aria-label="Project terminal">
+      <div class="terminal-bar" aria-hidden="true">
+        <span class="prompt">&gt;_</span>
+        <span>~/projects</span>
       </div>
 
-      <div class="terminal-stage">
-        <div class="stone" aria-hidden="true"></div>
-        <div class="terminal">
-          <div class="terminal-bar" aria-hidden="true">
-            <span>&gt;_</span>
-            <span>~/projects</span>
-          </div>
-          <nav class="terminal-body" aria-label="Project shortcuts">
-            <div class="command" aria-hidden="true"><span>$</span> ls -1</div>
-            <ul>
-              <li><a href="/t3oxide/">t3oxide <span aria-hidden="true">→</span></a></li>
-              <li><a href="https://github.com/Xon333/ytfast-macos">ytfast-macos <span aria-hidden="true">↗</span></a></li>
-              <li><a href="https://github.com/Xon333/NodeVelo">NodeVelo <span aria-hidden="true">↗</span></a></li>
-              <li><a href="https://github.com/Xon333/human-atlas">human-atlas <span aria-hidden="true">↗</span></a></li>
-              <li><a href="/stanza/">Stanza <span aria-hidden="true">→</span></a></li>
-            </ul>
-            <div class="command last-command" aria-hidden="true"><span>$</span> <i class="cursor"></i></div>
-          </nav>
+      <div class="terminal-body">
+        <nav class="project-list" aria-label="Projects">
+          <p class="command" aria-hidden="true"><span class="prompt">$</span> ls</p>
+          <ul>
+            <li>
+              <a href="/t3oxide/" data-description="A T3 Code workspace for your terminal." data-tags="terminal / T3 Code" data-selected>
+                <span class="project-name">t3oxide</span><span class="project-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/Xon333/ytfast-macos" data-description="A macOS menu bar player for YouTube Music." data-tags="macOS / YouTube Music">
+                <span class="project-name">ytfast-macos</span><span class="project-arrow" aria-hidden="true">↗</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/Xon333/NodeVelo" data-description="A local cycling coach that uses Intervals.icu data." data-tags="cycling / Intervals.icu">
+                <span class="project-name">NodeVelo</span><span class="project-arrow" aria-hidden="true">↗</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/Xon333/human-atlas" data-description="An open-source 3D explorer for human anatomy." data-tags="anatomy / 3D">
+                <span class="project-name">human-atlas</span><span class="project-arrow" aria-hidden="true">↗</span>
+              </a>
+            </li>
+            <li>
+              <a href="/stanza/" data-description="Save links and choose what to read or watch next." data-tags="links / reading">
+                <span class="project-name">Stanza</span><span class="project-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="project-preview" aria-live="polite" aria-atomic="true">
+          <p class="command"><span class="prompt" aria-hidden="true">$</span> inspect <span id="project-name">t3oxide</span><span class="cursor" aria-hidden="true"></span></p>
+          <p class="description" id="project-description">A T3 Code workspace for your terminal.</p>
+          <dl>
+            <dt>Tags</dt>
+            <dd id="project-tags">terminal / T3 Code</dd>
+            <dt>Path</dt>
+            <dd id="project-path">/t3oxide/</dd>
+          </dl>
         </div>
       </div>
-    </section>
 
-    <section class="project-index frame" id="projects" aria-labelledby="projects-title">
-      <h2 id="projects-title">Projects</h2>
-      <ul>
-        <li>
-          <a class="project" href="/t3oxide/">
-            <h3>t3oxide</h3>
-            <p>A terminal workspace for T3 Code threads, approvals, and project context.</p>
-            <span class="project-arrow" aria-hidden="true">→</span>
-          </a>
-        </li>
-        <li>
-          <a class="project" href="https://github.com/Xon333/ytfast-macos">
-            <h3>ytfast-macos</h3>
-            <p>A native macOS menu bar player for YouTube Music.</p>
-            <span class="project-arrow" aria-hidden="true">↗</span>
-          </a>
-        </li>
-        <li>
-          <a class="project" href="https://github.com/Xon333/NodeVelo">
-            <h3>NodeVelo</h3>
-            <p>A local cycling coach that uses training data from Intervals.icu.</p>
-            <span class="project-arrow" aria-hidden="true">↗</span>
-          </a>
-        </li>
-        <li>
-          <a class="project" href="https://github.com/Xon333/human-atlas">
-            <h3>human-atlas</h3>
-            <p>An open-source 3D anatomy explorer with searchable structures and system layers.</p>
-            <span class="project-arrow" aria-hidden="true">↗</span>
-          </a>
-        </li>
-        <li>
-          <a class="project" href="/stanza/">
-            <h3>Stanza</h3>
-            <p>A personal workspace for saving links and choosing what to read or watch next.</p>
-            <span class="project-arrow" aria-hidden="true">→</span>
-          </a>
-        </li>
-      </ul>
+      <div class="terminal-status">
+        <span class="selection"><span id="project-position">1/5</span> <span id="selection-status">Ready</span></span>
+        <span class="keyboard-help" hidden><kbd>↑</kbd> <kbd>↓</kbd> Select <kbd>Enter</kbd> Open</span>
+      </div>
     </section>
   </main>
 
   <footer class="site-footer frame">
-    <span>Otis H. Z.</span>
     <a href="/privacy/">Stanza privacy</a>
   </footer>
 </body>
