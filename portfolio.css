@@ -1,28 +1,53 @@
 :root {
   color-scheme: dark;
-  --obsidian: #111314;
-  --text: #e7eeee;
-  --muted: #a8b5b7;
-  --line: #b5d6d826;
-  --cyan: #5cc8d7;
-  --lime: #a3d977;
-  --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --sans: "Space Grotesk", system-ui, sans-serif;
+  --obsidian: #111111;
+  --text: #F3F4F4;
+  --ice: #D4F1FF;
+  --cyan: #8CE4F0;
+  --lime: #A3D977;
+  --muted: #b4b4b4;
+  --line: #f0f0f026;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   background: var(--obsidian);
   color: var(--text);
-  font: 1rem/1.5 var(--sans);
+  font: 1rem/1.5 var(--mono);
 }
 
 * { box-sizing: border-box; }
 
 body {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-rows: auto 1fr auto;
   min-height: 100vh;
   min-height: 100svh;
   margin: 0;
-  background: linear-gradient(#151718, var(--obsidian));
+  /* The two v1 fracture origins meet across the full viewport. */
+  background:
+    conic-gradient(at 55% -22%,
+      #0000 35%, #0002 35% 43.6%, #ffffff0a 43.6% 43.75%,
+      #ffffff03 43.75%, #0000 51.5%, #0003 51.5%, #0000 57%),
+    conic-gradient(from 75deg at 24% 48%,
+      #fff0, #ffffff05 13.85%, #0004 14%, #0001 33.85%,
+      #ffffff07 34%, #ffffff02 59.85%, #0003 60%, #0000 83%, #fff0),
+    conic-gradient(from 15deg at 75% 51%,
+      #0000, #0003 11.85%, #ffffff06 12%, #ffffff03 31.85%,
+      #0005 32%, #0002 48.85%, #ffffff06 49%, #ffffff02 75%, #0000),
+    linear-gradient(119deg, #0d0d0d, #131313 49%, #101010);
+}
+
+body::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.52' numOctaves='3' stitchTiles='stitch' result='fine'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.04 .10' numOctaves='3' stitchTiles='stitch'/%3E%3CfeBlend in2='fine' mode='soft-light'/%3E%3C/filter%3E%3Cpath d='M0 0h240v240H0z' filter='url(%23grain)'/%3E%3C/svg%3E");
+  filter: grayscale(1);
+  mix-blend-mode: soft-light;
+  opacity: 0.55;
+  pointer-events: none;
+  content: "";
 }
 
 a { color: inherit; }
@@ -53,7 +78,7 @@ a:focus-visible {
 .frame a:hover { color: var(--cyan); }
 
 .frame .wordmark {
-  color: var(--text);
+  color: var(--ice);
   font: 600 1rem/1.5 var(--mono);
   letter-spacing: -0.04em;
 }
@@ -72,15 +97,27 @@ a:focus-visible {
 
 .terminal {
   position: relative;
-  width: min(100%, 49rem);
+  width: min(100%, 52rem);
   min-width: 0;
-  border: 1px solid #6a838680;
-  border-radius: 0.75rem;
-  background: linear-gradient(148deg, #2e3a3bbf, #20282bcc 56%, #1b2224b8);
-  box-shadow: inset 0 1px 0 #d8eeee26, 0 0.25rem 0.75rem #0004, 0 1.5rem 3.25rem -1.25rem #000b;
-  backdrop-filter: blur(16px);
+  border: 1px solid #787878;
+  border-right-color: #525252;
+  border-bottom-color: #373737;
+  border-radius: 0.625rem;
+  background: linear-gradient(146deg, #303030b8, #232323b8 61%, #1b1b1bad);
+  box-shadow: 0 0.25rem 0.75rem #0006, 0 1.75rem 3.75rem -1.5rem #000d;
+  backdrop-filter: blur(14px);
   font: 0.9375rem/1.5 var(--mono);
   transition: transform 240ms var(--ease);
+}
+
+.terminal::before {
+  position: absolute;
+  z-index: 1;
+  inset: 2px;
+  border: 1px solid #e8e8e818;
+  border-radius: calc(0.625rem - 2px);
+  pointer-events: none;
+  content: "";
 }
 
 .terminal-bar,
@@ -94,11 +131,28 @@ a:focus-visible {
 
 .terminal-bar {
   grid-template-columns: 1fr auto 1fr;
+  gap: 0.5rem;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(100deg, #d8f3f307, transparent);
+  border-radius: inherit;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: linear-gradient(#ffffff09, #ffffff02);
 }
 
 .prompt { color: var(--cyan); }
+
+.terminal-mark {
+  justify-self: start;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 0.1875rem;
+  background: #0003;
+  font-weight: 600;
+}
+
+.terminal-directory { color: var(--ice); }
+
+.terminal-index { justify-self: end; }
 
 .terminal-body {
   display: grid;
@@ -130,6 +184,7 @@ a:focus-visible {
   padding-inline: 0.6rem 0.75rem;
   border: 1px solid transparent;
   border-radius: 0.25rem;
+  color: var(--ice);
   text-decoration: none;
   transition: border-color 180ms var(--ease), background-color 180ms var(--ease), color 180ms var(--ease);
 }
@@ -137,7 +192,7 @@ a:focus-visible {
 .project-list a::before {
   width: 0.35rem;
   height: 0.35rem;
-  border: solid var(--cyan);
+  border: solid var(--lime);
   border-width: 1px 1px 0 0;
   opacity: 0;
   transform: rotate(45deg);
@@ -148,8 +203,8 @@ a:focus-visible {
 .project-arrow { color: var(--cyan); }
 
 .project-list a[data-selected] {
-  border-color: #5cc8d749;
-  background: #5cc8d71a;
+  border-color: #a3d97757;
+  background: #a3d97712;
   color: var(--lime);
 }
 
@@ -159,10 +214,13 @@ a:focus-visible {
 
 .project-preview {
   border-left: 1px solid var(--line);
-  background: #080d1026;
+  background: #0003;
 }
 
-#project-name { color: var(--lime); }
+#project-name {
+  color: var(--ice);
+  font-weight: 600;
+}
 
 .cursor {
   display: inline-block;
@@ -176,7 +234,6 @@ a:focus-visible {
 .description {
   min-height: 3em;
   margin: 1.15rem 0 0.65rem;
-  font: 1rem/1.5 var(--sans);
 }
 
 .project-preview dl {
@@ -189,7 +246,7 @@ a:focus-visible {
   font-size: 0.8125rem;
 }
 
-.project-preview dt { color: var(--muted); }
+.project-preview dt { color: var(--cyan); }
 
 .project-preview dd {
   margin: 0;
@@ -202,16 +259,33 @@ a:focus-visible {
   grid-template-columns: 1fr auto;
   gap: 0.75rem;
   border-top: 1px solid var(--line);
+  border-radius: inherit;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  background: #0002;
 }
 
-.selection { white-space: nowrap; }
-
-#project-position {
-  margin-inline-end: 0.4rem;
-  color: var(--lime);
+.selection {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
 }
+
+.selection::before {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--lime);
+  content: "";
+}
+
+#project-position { color: var(--lime); }
 
 .keyboard-help kbd {
+  padding: 0.02rem 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.1875rem;
   color: var(--cyan);
   font: inherit;
 }
