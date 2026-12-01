@@ -3,23 +3,71 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040506">
   <meta name="description" content="A native terminal workspace for T3 Code.">
-  <title>t3oxide</title>
-  <link rel="stylesheet" href="/style.css">
+  <title>t3oxide · Xon333</title>
+  <link rel="canonical" href="https://otishz.com/t3oxide/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2 29 12 23 30H9L3 12Z%22 fill=%22%23111316%22 stroke=%22%238CE4F0%22 stroke-width=%222%22/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Inter+Tight:wght@400;600&amp;display=swap">
+  <link rel="stylesheet" href="/portfolio.css">
+  <script type="module" src="/obsidian.js"></script>
+  <script type="module" src="/sculpt.js"></script>
 </head>
-<body>
-<header><nav aria-label="Main navigation"><a href="https://github.com/Xon333">Xon333 on GitHub</a><a href="https://github.com/Xon333/t3oxide">Source</a></nav></header>
-<main>
-<h1>t3oxide</h1>
-<p class="intro">A native terminal workspace for T3 Code.</p>
-<p><a href="https://github.com/Xon333/t3oxide/blob/main/NATIVE.md"><strong>Install t3oxide</strong></a></p>
-<figure>
-<img src="https://raw.githubusercontent.com/Xon333/t3oxide/f75400b6dd5ae73a52517034e5cca5b28ae5d3d2/docs/screenshots/rex-native/conversation-110.png" width="1124" height="528" alt="A T3 Code sample conversation and draft alongside pinned hubs in the Rex terminal.">
-<figcaption>t3oxide in Rex with sample data.</figcaption>
-</figure>
-<h2>What you can do</h2>
-<p>Keep conversations open side by side in Rex, answer agent questions, and resume drafts where you left off. Close a pane to save your draft while T3 Code continues the run.</p>
-<p><a href="https://github.com/Xon333/t3oxide/blob/main/docs/shortcuts.md">Keyboard shortcuts</a></p>
-</main>
+<body class="page">
+  <canvas class="obsidian" aria-hidden="true"></canvas>
+  <header class="site-bar">
+    <a class="crumb" href="/"><span class="prompt" aria-hidden="true">←</span> Projects</a>
+    <span class="site-path" aria-hidden="true">~/xon333/t3oxide</span>
+    <a class="crumb" href="https://github.com/Xon333/t3oxide">Source <span class="prompt" aria-hidden="true">↗</span></a>
+  </header>
+
+  <main class="product">
+    <section class="product-hero" aria-labelledby="product-title">
+      <img class="shard" src="/assets/obsidian-shard.svg" width="240" height="320" alt="">
+      <p class="eyebrow"><span class="prompt" aria-hidden="true">$</span> inspect <span class="eyebrow-name">t3oxide</span></p>
+      <h1 id="product-title">t3oxide</h1>
+      <p class="lede">A native terminal workspace for T3 Code.</p>
+      <div class="actions">
+        <a class="key key-primary" href="https://github.com/Xon333/t3oxide/blob/main/NATIVE.md">Install t3oxide</a>
+        <a class="key" href="https://github.com/Xon333/t3oxide">View source <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <figure class="showcase">
+      <div class="slab" data-sculpt="2">
+        <picture>
+          <source srcset="rex-window.webp" type="image/webp">
+          <img src="rex-window.png" width="2240" height="1400" alt="t3oxide in a Rex window: pinned hubs and threads in Browse, conversations that need attention, and a release hub conversation with a draft reply.">
+        </picture>
+      </div>
+      <figcaption>t3oxide in Rex with sample data.</figcaption>
+    </figure>
+
+    <section class="features" aria-labelledby="features-title">
+      <h2 id="features-title">What you can do</h2>
+      <ul class="feature-grid">
+        <li class="feature">
+          <h3><span class="prompt" aria-hidden="true">01</span> Side by side</h3>
+          <p>Keep conversations open side by side in Rex.</p>
+        </li>
+        <li class="feature">
+          <h3><span class="prompt" aria-hidden="true">02</span> Answer agents</h3>
+          <p>See which conversations need you and answer agent questions.</p>
+        </li>
+        <li class="feature">
+          <h3><span class="prompt" aria-hidden="true">03</span> Keep drafts</h3>
+          <p>Close a pane to save your draft while T3 Code continues the run, then resume where you left off.</p>
+        </li>
+      </ul>
+      <p class="more"><a href="https://github.com/Xon333/t3oxide/blob/main/docs/shortcuts.md">Keyboard shortcuts <span aria-hidden="true">↗</span></a></p>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <a href="/">← All projects</a>
+    <a href="https://github.com/Xon333">Xon333 on GitHub</a>
+  </footer>
 </body>
 </html>

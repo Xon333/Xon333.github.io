@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" fill="none">
+  <defs>
+    <linearGradient id="lit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a535c"/>
+      <stop offset="0.45" stop-color="#1a1d21"/>
+      <stop offset="1" stop-color="#08090a"/>
+    </linearGradient>
+    <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3036"/>
+      <stop offset="1" stop-color="#0b0c0e"/>
+    </linearGradient>
+    <linearGradient id="dark" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#15181b"/>
+      <stop offset="1" stop-color="#030304"/>
+    </linearGradient>
+    <linearGradient id="glint" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d4f1ff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#d4f1ff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#8ce4f0" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="floor" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="120" cy="300" rx="84" ry="14" fill="url(#floor)"/>
+  <!-- Facets, from the lit upper left to the shadowed lower right. -->
+  <path d="M128 8 36 104 118 124Z" fill="url(#lit)"/>
+  <path d="M128 8 118 124 202 92Z" fill="url(#mid)"/>
+  <path d="M36 104 44 228 118 124Z" fill="url(#mid)"/>
+  <path d="M118 124 44 228 130 206Z" fill="#14171a"/>
+  <path d="M118 124 130 206 202 92Z" fill="url(#dark)"/>
+  <path d="M202 92 130 206 186 216Z" fill="#060708"/>
+  <path d="M44 228 112 290 130 206Z" fill="url(#dark)"/>
+  <path d="M130 206 112 290 186 216Z" fill="#020203"/>
+  <!-- Edge highlights where conchoidal ridges catch the light. -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M36 104 128 8 202 92" stroke="#d4f1ff" stroke-opacity="0.55" stroke-width="1.4"/>
+    <path d="M128 8 118 124 130 206 112 290" stroke="#d4f1ff" stroke-opacity="0.18"/>
+    <path d="M36 104 118 124 202 92M44 228 118 124M130 206 186 216M44 228 130 206" stroke="#d4f1ff" stroke-opacity="0.1"/>
+    <path d="M36 104 44 228 112 290 186 216 202 92" stroke="#000" stroke-opacity="0.8"/>
+    <path d="M60 78 112 26" stroke="url(#glint)" stroke-width="2.2"/>
+    <path d="M38 132 42 196" stroke="#8ce4f0" stroke-opacity="0.35" stroke-width="1.2"/>
+  </g>
+</svg>
