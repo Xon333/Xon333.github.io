@@ -34,5 +34,13 @@ window.addEventListener('pointermove', (event) => {
   if (!frame) frame = requestAnimationFrame(update);
 }, { passive: true });
 
-document.documentElement.addEventListener('pointerleave', () => slabs.forEach(reset));
-motion.addEventListener('change', () => slabs.forEach(reset));
+function resetScene() {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  slabs.forEach(reset);
+}
+
+document.documentElement.addEventListener('pointerleave', resetScene);
+window.addEventListener('blur', resetScene);
+motion.addEventListener('change', resetScene);
+finePointer.addEventListener('change', resetScene);

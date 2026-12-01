@@ -3,32 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#040506">
+  <meta name="theme-color" content="#010203">
   <meta name="description" content="Explore software projects by Xon333.">
   <title>Xon333 · Projects</title>
   <link rel="canonical" href="https://otishz.com/">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2 29 12 23 30H9L3 12Z%22 fill=%22%23111316%22 stroke=%22%238CE4F0%22 stroke-width=%222%22/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Inter+Tight:wght@400;600&amp;display=swap">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2 29 12 23 30H9L3 12Z%22 fill=%22%23070a0d%22 stroke=%22%237fd8ea%22 stroke-width=%222%22/%3E%3C/svg%3E">
+  <link rel="preload" href="/assets/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/portfolio.css">
   <script type="module" src="/portfolio.js"></script>
   <script type="module" src="/obsidian.js"></script>
   <script type="module" src="/sculpt.js"></script>
 </head>
-<body>
+<body class="home">
   <canvas class="obsidian" aria-hidden="true"></canvas>
+  <div class="cavern-shards" aria-hidden="true">
+    <div class="cavern-shard"><img src="/assets/obsidian-shard.svg" width="240" height="320" alt=""></div>
+  </div>
+
   <main class="terminal-stage">
-    <header class="stage-heading">
-      <img class="shard" src="/assets/obsidian-shard.svg" width="240" height="320" alt="">
-      <p class="eyebrow"><span class="prompt" aria-hidden="true">$</span> whoami <span class="eyebrow-name">Xon333</span></p>
-      <h1>Projects</h1>
-      <p class="lede">Tools for terminals, music, cycling, anatomy and reading.</p>
-    </header>
-    <section class="terminal" aria-label="Project terminal" data-sculpt>
+    <section class="terminal" aria-labelledby="terminal-directory" data-sculpt="0.45">
       <div class="terminal-bar">
         <span class="terminal-mark prompt" aria-hidden="true">&gt;_</span>
-        <span class="terminal-directory">~/xon333/projects</span>
+        <h1 class="terminal-directory" id="terminal-directory">~/xon333/projects</h1>
         <a class="terminal-github" href="https://github.com/Xon333" aria-label="Xon333 on GitHub">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
@@ -40,51 +36,272 @@
         <nav class="project-list" aria-label="Projects">
           <p class="command" aria-hidden="true"><span class="prompt">$</span> ls</p>
           <ul>
-            <li>
-              <a href="/t3oxide/" data-description="A T3 Code workspace for your terminal." data-tags="terminal / T3 Code" data-selected>
-                <span class="project-name">t3oxide</span><span class="project-arrow" aria-hidden="true">→</span>
-              </a>
-            </li>
-            <li>
-              <a href="https://github.com/Xon333/ytfast-macos" data-description="A macOS menu bar player for YouTube Music." data-tags="macOS / YouTube Music">
-                <span class="project-name">ytfast-macos</span><span class="project-arrow" aria-hidden="true">↗</span>
-              </a>
-            </li>
-            <li>
-              <a href="https://github.com/Xon333/NodeVelo" data-description="A local cycling coach that uses Intervals.icu data." data-tags="cycling / Intervals.icu">
-                <span class="project-name">NodeVelo</span><span class="project-arrow" aria-hidden="true">↗</span>
-              </a>
-            </li>
-            <li>
-              <a href="https://github.com/Xon333/human-atlas" data-description="An open-source 3D explorer for human anatomy." data-tags="anatomy / 3D">
-                <span class="project-name">human-atlas</span><span class="project-arrow" aria-hidden="true">↗</span>
-              </a>
-            </li>
-            <li>
-              <a href="/stanza/" data-description="Save links and choose what to read or watch next." data-tags="links / reading">
-                <span class="project-name">Stanza</span><span class="project-arrow" aria-hidden="true">→</span>
-              </a>
-            </li>
+            <li><a href="/t3oxide/" data-project="t3oxide" data-kind="terminal">t3oxide</a></li>
+            <li><a href="https://github.com/Xon333/ytfast-macos" data-project="ytfast" data-kind="macOS">ytfast-macos</a></li>
+            <li><a href="https://github.com/Xon333/NodeVelo" data-project="nodevelo" data-kind="cycling">NodeVelo</a></li>
+            <li><a href="https://github.com/Xon333/human-atlas" data-project="atlas" data-kind="anatomy">human-atlas</a></li>
+            <li><a href="/stanza/" data-project="stanza" data-kind="reading">Stanza</a></li>
           </ul>
         </nav>
 
-        <div class="project-preview" aria-live="polite" aria-atomic="true">
-          <p class="command"><span class="prompt" aria-hidden="true">$</span> inspect <span id="project-name">t3oxide</span><span class="cursor" aria-hidden="true"></span></p>
-          <p class="description" id="project-description">A T3 Code workspace for your terminal.</p>
-          <dl>
-            <dt>Tags</dt>
-            <dd id="project-tags">terminal / T3 Code</dd>
-            <dt>Path</dt>
-            <dd id="project-path">/t3oxide/</dd>
-            <dt data-privacy-field hidden>Privacy</dt>
-            <dd data-privacy-field hidden><a id="project-privacy" href="/privacy/">/privacy/</a></dd>
-          </dl>
+        <div class="project-preview">
+          <div class="preview-head">
+            <p class="command" aria-live="polite"><span class="prompt" aria-hidden="true">$</span> inspect <span id="project-name">t3oxide</span><span class="cursor" aria-hidden="true"></span></p>
+            <div class="preview-links">
+              <a id="project-privacy" href="/stanza/privacy/" hidden>privacy</a>
+              <a id="project-open" aria-label="Open t3oxide" href="/t3oxide/">open <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+
+          <!-- t3oxide: a browser-native replay of the terminal client with sample threads. -->
+          <section class="demo tui" id="demo-t3oxide" aria-label="t3oxide sample workspace">
+            <header class="demo-bar">
+              <span class="demo-title"><span class="prompt" aria-hidden="true">›_</span> t3oxide</span>
+              <span class="demo-meta">sample workspace</span>
+            </header>
+            <div class="tui-grid">
+              <div class="tui-browse" role="group" aria-label="Sample threads">
+                <label class="thread-picker" hidden>Thread <select aria-label="Sample thread"></select></label>
+                <p class="tui-heading">Pinned hubs</p>
+                <button type="button" class="thread" data-thread="release" data-state="hub" aria-pressed="true">Release hub</button>
+                <button type="button" class="thread" data-thread="design" data-state="hub" aria-pressed="false">Design hub</button>
+                <button type="button" class="thread" data-thread="docs" data-state="running" aria-pressed="false">Docs hub</button>
+                <p class="tui-heading tui-needs">Needs you <span id="tui-needs">(2)</span></p>
+                <button type="button" class="thread" data-thread="packaging" data-state="failed" aria-pressed="false">Packaging check</button>
+                <button type="button" class="thread" data-thread="notes" data-state="waiting" aria-pressed="false">Release notes</button>
+                <p class="tui-heading">Studio</p>
+                <button type="button" class="thread" data-thread="build" data-state="done" aria-pressed="false">Build verification</button>
+              </div>
+              <div class="tui-main">
+                <div class="tui-head">
+                  <span id="tui-title">Release hub</span>
+                  <div class="tui-panes" role="group" aria-label="Workspace panes">
+                    <button type="button" aria-controls="tui-log" aria-pressed="true">Thread</button>
+                    <button type="button" aria-controls="tui-activity" aria-pressed="false">Activity</button>
+                  </div>
+                </div>
+                <div class="tui-log" id="tui-log" aria-live="polite">
+                  <div class="msg msg-you"><b>You</b><p>Check the release candidate and prepare the handoff.</p></div>
+                  <div class="msg msg-agent"><b>Agent</b><p class="msg-title">Release candidate ready</p><p>Build and smoke checks passed. Drafts recover after reopening.</p></div>
+                </div>
+                <dl class="tui-activity" id="tui-activity" hidden></dl>
+                <form class="tui-composer" id="tui-composer">
+                  <span class="prompt" aria-hidden="true">›</span>
+                  <input id="tui-input" name="message" autocomplete="off" spellcheck="false" enterkeyhint="send" aria-label="Message the sample agent" placeholder="Message Release hub">
+                  <button type="submit" class="tui-send">send <kbd>⏎</kbd></button>
+                </form>
+                <div class="tui-status">
+                  <span class="chip chip-model">local demo</span>
+                  <span class="chip chip-effort" id="tui-state">hub</span>
+                  <span class="chip chip-delivery" id="tui-pane-label">thread</span>
+                  <span class="tui-run" id="tui-run"></span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ytfast-macos: the compact menu bar player with sample music. -->
+          <section class="demo" id="demo-ytfast" aria-label="ytfast-macos sample player" hidden>
+            <header class="demo-bar">
+              <span class="demo-title"><span class="prompt" aria-hidden="true">▶</span> YTfast</span>
+              <span class="demo-meta">sample player</span>
+            </header>
+            <div class="yt-desk">
+              <div class="yt-menubar" aria-hidden="true">
+                <span class="yt-menubar-app"><b>YTfast</b></span>
+                <span class="yt-menubar-items">
+                  <svg class="yt-extra" viewBox="0 0 16 16" width="14" height="14"><path d="M2 9v-2M5 12V4M8 14V2M11 11V5M14 9V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  <span>Tue 21:47</span>
+                </span>
+              </div>
+              <div class="yt-stage">
+                <div class="yt-keys"><dl>
+                  <div><dt><kbd>⏎</kbd></dt><dd>activate control</dd></div>
+                  <div><dt><kbd>Esc</kbd></dt><dd>collapse</dd></div>
+                  </dl><p class="yt-spec">mpv + yt-dlp playback</p>
+                </div>
+                <div class="yt-pop">
+                  <div class="yt-now">
+                    <div class="yt-art" aria-hidden="true"><i></i></div>
+                    <div class="yt-meta">
+                      <p class="yt-title" id="yt-title">Glass Current</p>
+                      <p class="yt-artist" id="yt-artist">Sample Artist · After Hours</p>
+                      <div class="yt-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    </div>
+                  </div>
+                  <div class="yt-progress">
+                    <span id="yt-time">1:18</span>
+                    <input type="range" id="yt-seek" min="0" max="222" value="78" step="1" aria-label="Sample track position">
+                    <span id="yt-duration">3:42</span>
+                  </div>
+                  <div class="yt-transport">
+                    <button type="button" id="yt-shuffle" class="yt-text" aria-pressed="false">Shuffle Off</button>
+                    <button type="button" id="yt-prev" class="yt-icon" aria-label="Previous track"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 3v10M13 3 6 8l7 5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg></button>
+                    <button type="button" id="yt-play" class="yt-play" aria-label="Pause" data-playing="true">
+                      <svg class="yt-pause-icon" viewBox="0 0 16 16" width="16" height="16"><path d="M5 3v10M11 3v10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+                      <svg class="yt-play-icon" viewBox="0 0 16 16" width="16" height="16"><path d="M5 2.5v11L13.5 8Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button type="button" id="yt-next" class="yt-icon" aria-label="Next track"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M12 3v10M3 3l7 5-7 5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg></button>
+                    <span class="yt-more" aria-hidden="true">⋯</span>
+                  </div>
+                  <div class="yt-launchers" role="group" aria-label="Library">
+                    <button type="button" data-launch="search" aria-expanded="false">Search</button>
+                    <button type="button" data-launch="playlists" aria-expanded="false">Playlists</button>
+                    <button type="button" data-launch="liked" aria-expanded="false">Liked</button>
+                    <button type="button" data-launch="albums" aria-expanded="false">Albums</button>
+                  </div>
+                  <ul class="yt-list" id="yt-list" hidden></ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- NodeVelo: ride review, training load and a block awaiting publication. -->
+          <section class="demo" id="demo-nodevelo" aria-label="NodeVelo sample coaching" hidden>
+            <header class="demo-bar">
+              <span class="demo-title"><span class="prompt" aria-hidden="true">▲</span> NodeVelo</span>
+              <span class="demo-meta">sample ride</span>
+            </header>
+            <div class="demo-choices demo-tabs" role="group" aria-label="NodeVelo views">
+              <button type="button" aria-controls="nv-ride" aria-pressed="true"><kbd>1</kbd> Ride</button>
+              <button type="button" aria-controls="nv-load" aria-pressed="false"><kbd>2</kbd> Load</button>
+              <button type="button" aria-controls="nv-plan" aria-pressed="false"><kbd>3</kbd> Plan</button>
+            </div>
+            <div class="demo-pane nv-ride" id="nv-ride">
+              <div class="nv-chart" id="nv-chart" role="img" aria-label="Power trace for three threshold intervals; the third fades below target">
+                <p class="nv-readout" id="nv-readout" aria-hidden="true">hover the trace</p>
+              </div>
+              <div class="nv-grades">
+                <span class="grade grade-ok">I1 <b>101%</b></span>
+                <span class="grade grade-ok">I2 <b>98%</b></span>
+                <span class="grade grade-low">I3 <b>91%</b></span>
+                <dl class="nv-stats">
+                  <div><dt>NP</dt><dd>238 W</dd></div>
+                  <div><dt>IF</dt><dd>0.88</dd></div>
+                  <div><dt>TSS</dt><dd>74</dd></div>
+                </dl>
+              </div>
+              <p class="nv-coach"><span class="prompt" aria-hidden="true">›</span> Third interval faded after 4 min. Keep threshold focus and fuel at 40 min.</p>
+            </div>
+            <div class="demo-pane nv-load" id="nv-load" hidden>
+              <div class="nv-week" id="nv-week" role="img" aria-label="This week's load sits inside the planned envelope"></div>
+              <dl class="nv-form">
+                <div><dt>Fitness</dt><dd>58</dd></div>
+                <div><dt>Fatigue</dt><dd>64</dd></div>
+                <div><dt>Form</dt><dd class="nv-warn">−6</dd></div>
+                <div><dt>Readiness</dt><dd class="nv-good">72 · train</dd></div>
+              </dl>
+            </div>
+            <div class="demo-pane nv-plan" id="nv-plan" hidden>
+              <ol class="nv-block">
+                <li><span>Tue</span><span>Threshold</span><code>3×10m 95–100%</code></li>
+                <li><span>Thu</span><span>Tempo</span><code>2×20m 82–88%</code></li>
+                <li><span>Sat</span><span>Endurance</span><code>2h30 Z2 · 70g/h</code></li>
+                <li><span>Sun</span><span>Recovery</span><code>45m Z1</code></li>
+              </ol>
+              <div class="nv-publish">
+                <p><span class="nv-good">✓</span> No publication blockers · 1 advisory</p>
+                <button type="button" id="nv-publish">Publish to Intervals.icu</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Human Atlas: region list, layers and the amber selection highlight. -->
+          <section class="demo" id="demo-atlas" aria-label="Human Atlas sample region" hidden>
+            <header class="demo-bar">
+              <span class="demo-title"><span class="prompt" aria-hidden="true">◇</span> Human Atlas</span>
+              <span class="demo-meta">elbow study</span>
+            </header>
+            <div class="atlas-grid">
+              <div class="atlas-side">
+                <p class="atlas-crumb">Upper limb <span aria-hidden="true">›</span> Elbow</p>
+                <div class="atlas-list" role="group" aria-label="Structures">
+                  <button type="button" data-part="humerus" data-layer="bone" aria-pressed="true">Humerus</button>
+                  <button type="button" data-part="radius" data-layer="bone" aria-pressed="false">Radius</button>
+                  <button type="button" data-part="ulna" data-layer="bone" aria-pressed="false">Ulna</button>
+                  <button type="button" data-part="biceps" data-layer="muscle" aria-pressed="false">Biceps brachii</button>
+                  <button type="button" data-part="brachialis" data-layer="muscle" aria-pressed="false">Brachialis</button>
+                  <button type="button" data-part="triceps" data-layer="muscle" aria-pressed="false">Triceps brachii</button>
+                </div>
+                <div class="atlas-tools" role="group" aria-label="View">
+                  <button type="button" data-toggle="bone" aria-pressed="true">Bones</button>
+                  <button type="button" data-toggle="muscle" aria-pressed="true">Muscles</button>
+                  <button type="button" data-toggle="side" aria-pressed="false">Left</button>
+                  <button type="button" data-toggle="isolate" aria-pressed="false">Isolate</button>
+                </div>
+              </div>
+              <div class="atlas-view">
+                <svg class="atlas-figure" id="atlas-figure" viewBox="0 0 220 260" role="img" aria-label="Schematic right elbow with bones and muscles">
+                  <defs>
+                    <pattern id="atlas-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="currentColor" stroke-opacity="0.07"/></pattern>
+                  </defs>
+                  <rect width="220" height="260" fill="url(#atlas-grid)"/>
+                  <g class="atlas-flip">
+                    <g class="layer-bone">
+                      <path class="part" data-part="humerus" d="M92 14c9-6 22-5 28 2 3 4 2 10-2 14l-3 70c4 6 13 10 14 20 1 8-6 13-14 12-6 4-17 4-23-1-9 1-15-6-12-13 2-7 9-12 12-18l1-71c-6-4-7-11-1-15Z"/>
+                      <path class="part" data-part="ulna" d="M92 132c6 4 14 3 18-1l2 6-6 96c3 4 2 9-3 10-5 1-9-3-8-8l-5-94c-2-3-1-7 2-9Z"/>
+                      <path class="part" data-part="radius" d="M117 134c5-2 10 1 10 6l-1 8 9 82c4 3 4 9-1 11-6 2-11-1-11-6l-8-84c-3-4-3-9 2-12Z"/>
+                    </g>
+                    <g class="layer-muscle">
+                      <path class="part" data-part="biceps" d="M121 36c14 10 18 34 15 58-2 14-6 26-12 36l-6-2c3-14 3-30 0-48-2-16-2-30 3-44Z"/>
+                      <path class="part" data-part="brachialis" d="M112 76c7 10 9 24 8 38l-3 22-10 4c-2-12-3-26-1-40 1-10 3-18 6-24Z"/>
+                      <path class="part" data-part="triceps" d="M88 30c-12 12-16 34-14 56 1 14 5 24 12 30l6-6c-4-14-5-30-3-48 1-12 1-22-1-32Z"/>
+                    </g>
+                  </g>
+                  <g class="atlas-label" id="atlas-label">
+                    <path id="atlas-leader" d="M160 60H186" stroke="currentColor"/>
+                    <text id="atlas-tag" x="160" y="54">Humerus</text>
+                  </g>
+                </svg>
+                <div class="atlas-info" aria-live="polite">
+                  <p class="atlas-name" id="atlas-name">Humerus</p>
+                  <p class="atlas-latin" id="atlas-latin">Humerus · Skeletal system</p>
+                  <p class="atlas-note" id="atlas-note">Distal end forms the elbow with radius and ulna.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Stanza: library search, incoming feed decisions and the tag map. -->
+          <section class="demo" id="demo-stanza" aria-label="Stanza sample library" hidden>
+            <header class="demo-bar">
+              <span class="demo-title"><span class="prompt" aria-hidden="true">¶</span> Stanza</span>
+              <span class="demo-meta">sample library</span>
+            </header>
+            <div class="demo-choices demo-tabs" role="group" aria-label="Stanza views">
+              <button type="button" aria-controls="stanza-feeds" aria-pressed="true">Feeds <span class="tab-count" id="stanza-queue-count">4</span></button>
+              <button type="button" aria-controls="stanza-library" aria-pressed="false">Library <span class="tab-count" id="stanza-library-count">5</span></button>
+              <button type="button" aria-controls="stanza-map" aria-pressed="false">Map</button>
+            </div>
+            <div class="demo-pane stanza-feeds" id="stanza-feeds">
+              <ul class="stanza-queue" id="stanza-queue">
+                <li data-source="yt"><span class="src">YT</span><span class="item">How to read a topographic map</span><span class="acts"><button type="button" data-act="watch">Watch</button><button type="button" data-act="maybe">Maybe</button><button type="button" data-act="skip">Skip</button><button type="button" data-act="save">Save</button></span></li>
+                <li data-source="x"><span class="src">X</span><span class="item">Notes on slow reading</span><span class="acts"><button type="button" data-act="watch">Read</button><button type="button" data-act="maybe">Maybe</button><button type="button" data-act="skip">Skip</button><button type="button" data-act="save">Save</button></span></li>
+                <li data-source="yt"><span class="src">YT</span><span class="item">Building a typeface from scratch</span><span class="acts"><button type="button" data-act="watch">Watch</button><button type="button" data-act="maybe">Maybe</button><button type="button" data-act="skip">Skip</button><button type="button" data-act="save">Save</button></span></li>
+                <li data-source="x"><span class="src">X</span><span class="item">Thread: indexing a personal library</span><span class="acts"><button type="button" data-act="watch">Read</button><button type="button" data-act="maybe">Maybe</button><button type="button" data-act="skip">Skip</button><button type="button" data-act="save">Save</button></span></li>
+              </ul>
+              <p class="stanza-toast" id="stanza-toast" aria-live="polite">X Bookmarks + YouTube Queue</p>
+            </div>
+            <div class="demo-pane stanza-library" id="stanza-library" hidden>
+              <label class="stanza-search"><span class="prompt" aria-hidden="true">/</span><input id="stanza-search" type="search" placeholder="search saves" aria-label="Search sample library" autocomplete="off" spellcheck="false"></label>
+              <ul class="stanza-saves" id="stanza-saves">
+                <li data-tags="maps outdoors"><span class="item">Field guide to contour lines</span><span class="tags">maps · outdoors</span></li>
+                <li data-tags="type design"><span class="item">A field guide to type</span><span class="tags">type · design</span></li>
+                <li data-tags="reading notes"><span class="item">The commonplace book</span><span class="tags">reading · notes</span></li>
+                <li data-tags="design terminal"><span class="item">Designing for the terminal</span><span class="tags">design · terminal</span></li>
+                <li data-tags="cycling training"><span class="item">Polarised training explained</span><span class="tags">cycling · training</span></li>
+              </ul>
+            </div>
+            <div class="demo-pane stanza-map" id="stanza-map" hidden>
+              <svg class="stanza-graph" id="stanza-graph" viewBox="0 0 360 170" role="img" aria-label="Map of saved resources grouped by tag"></svg>
+            </div>
+          </section>
         </div>
       </div>
 
-      <div class="terminal-status">
-        <span class="selection"><span id="project-position">1/5</span> <span id="selection-status">Ready</span></span>
-        <span class="keyboard-help" hidden><kbd>↑</kbd> <kbd>↓</kbd> Select <kbd>Enter</kbd> Open</span>
+      <div class="terminal-status" hidden>
+        <span class="selection"><span id="project-position">1/5</span> <span id="project-kind">terminal</span></span>
+        <span class="keyboard-help"><kbd>↑</kbd><kbd>↓</kbd> browse <kbd>⏎</kbd> select</span>
       </div>
     </section>
   </main>

@@ -38,18 +38,34 @@ void main() {
   vec3 normal = normalize(vec3(-16.0 * slope, 1.0));
 
   float stone = luminance(uv);
-  vec3 color = (vec3(5.0, 6.0, 7.0) + stone * vec3(48.0, 51.0, 56.0) / (1.0 + stone)) / 255.0;
+  // Split sheared cells along their cleavage planes. The photo keeps each face
+  // irregular without drawing a repeated triangle outline across the stone.
+  vec2 bed = (uv - 0.5) * vec2(16.0, 9.0);
+  bed = mat2(1.0, 0.34, -0.62, 1.0) * bed;
+  bed += 0.37 * sin(bed.yx * vec2(0.94, 0.67));
+  vec2 face = floor(bed);
+  vec2 local = fract(bed);
+  float upper = step(1.0, local.x + local.y);
+  float grain = fract(sin(dot(mod(face, 53.0), vec2(23.17, 81.43)) + upper * 4.7) * 15731.74);
+  float cleavage = min(min(local.x, local.y), abs(1.0 - local.x - local.y));
+  float rim = 1.0 - smoothstep(0.003, 0.027, cleavage);
+  float body = smoothstep(0.025, 0.58, stone);
+  vec3 basalt = mix(vec3(0.012, 0.017, 0.027), vec3(0.118, 0.147, 0.178),
+                    body * (0.50 + grain * 0.50));
+  basalt += grain * vec3(0.021, 0.026, 0.030);
 
-  // Keep the light shallow and offset so it skims the rock near the pointer.
+  // Mineral colour appears along broken faces in two oblique bands.
+  float seam = sin(bed.x * 0.78 - bed.y * 1.13 + sin(bed.y));
+  vec3 mineral = mix(vec3(0.16, 0.47, 0.19), vec3(0.08, 0.42, 0.58), step(0.0, seam));
+  float deposit = smoothstep(0.57, 0.95, abs(seam)) * smoothstep(0.26, 0.79, grain);
   vec2 reach = (uPointer.xy - viewport) * vec2(uResolution.x / uResolution.y, 1.0);
-  vec3 light = normalize(vec3(reach + vec2(-0.19, 0.14), 0.13));
-  vec3 view = normalize(vec3(viewShift * 0.14, 1.0));
-  vec3 halfway = normalize(light + view);
+  vec3 light = normalize(vec3(reach + vec2(-0.25, 0.18), 0.18));
   float grazing = max(dot(normal, light) - light.z, 0.0);
-  float specular = pow(max(dot(normal, halfway), 0.0), 22.0) * max(dot(normal, light), 0.0);
-  float falloff = exp(-8.0 * dot(reach, reach)) * uPointer.z;
-  float sheen = (0.014 * grazing + 0.075 * specular) * smoothstep(0.01, 0.27, stone) * falloff;
-  pixel = vec4(color + sheen * vec3(0.76, 0.88, 1.0), 1.0);
+  float glint = (0.27 + 0.29 * grazing * uPointer.z) * body + 0.098 * rim;
+  vec3 rock = basalt + mineral * deposit * glint;
+  float edge = length((viewport - vec2(0.51, 0.51)) * vec2(1.33, 1.45));
+  float exposure = mix(1.14, 0.23, smoothstep(0.35, 0.99, edge));
+  pixel = vec4(rock * exposure, 1.0);
 }`;
 
 function createProgram(gl) {
