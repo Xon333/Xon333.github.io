@@ -8,6 +8,7 @@
   <title>Xon333 · Projects</title>
   <link rel="canonical" href="https://otishz.com/">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2 29 12 23 30H9L3 12Z%22 fill=%22%23070a0d%22 stroke=%22%237fd8ea%22 stroke-width=%222%22/%3E%3C/svg%3E">
+  <link rel="preload" href="/assets/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/OpenMonoNerd-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/portfolio.css">
   <script type="module" src="/portfolio.js"></script>
@@ -45,7 +46,11 @@
           <div class="project-preview">
             <div class="preview-head">
               <p class="command" aria-live="polite"><span class="prompt" aria-hidden="true">$</span> inspect <span id="project-name">t3oxide</span><span class="cursor" aria-hidden="true"></span></p>
-              <a id="project-open" aria-label="Open t3oxide" href="/t3oxide/">open <span aria-hidden="true">↗</span></a>
+              <a id="project-open" aria-label="Open t3oxide" title="Open t3oxide" href="/t3oxide/">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 3.5H3.5v9h9V9M8.5 2.5h5v5m0-5-6 6"/>
+                </svg>
+              </a>
             </div>
 
             <!-- t3oxide: a browser-native replay of the terminal client with sample threads. -->
@@ -150,6 +155,10 @@
 
         <div class="terminal-status" hidden>
           <span class="selection" id="project-position"></span>
+          <svg class="nav-cue" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" role="img">
+            <title>Navigate with arrow keys</title>
+            <path d="m7.5 5 2.5-2.5L12.5 5m2.5 2.5 2.5 2.5-2.5 2.5M12.5 15 10 17.5 7.5 15M5 12.5 2.5 10 5 7.5M10 3v4m7 3h-4m-3 7v-4M3 10h4"/>
+          </svg>
         </div>
       </div>
     </section>

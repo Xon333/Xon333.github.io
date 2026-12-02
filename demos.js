@@ -13,17 +13,8 @@ function press(buttons, active) {
   for (const button of buttons) button.setAttribute('aria-pressed', String(button === active));
 }
 
-export function stepFocus(event, buttons, activate = true) {
-  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return false;
-  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return false;
-  const index = buttons.indexOf(event.target);
-  if (index === -1) return false;
-  event.preventDefault();
-  const step = event.key === 'ArrowDown' ? 1 : -1;
-  const next = buttons[(index + step + buttons.length) % buttons.length];
-  next.focus();
-  if (activate) next.click();
-  return true;
+export function offsetItem(items, current, step) {
+  return items[(items.indexOf(current) + step + items.length) % items.length];
 }
 
 /* ---------------------------------------------------------------- t3oxide */
@@ -284,7 +275,6 @@ export function mountT3oxide(root) {
     const button = event.target.closest('.thread');
     if (button) select(button);
   });
-  root.querySelector('.tui-browse').addEventListener('keydown', (event) => stepFocus(event, buttons));
 
   input.addEventListener('input', () => {
     threads[current].draft = input.value;
@@ -327,9 +317,12 @@ export function mountT3oxide(root) {
 
   render();
   return {
-    focusItem() {
-      const currentButton = buttons.find((button) => button.dataset.thread === current);
-      (selectThread.getClientRects().length ? selectThread : currentButton).focus();
+    focusItem(step = 0) {
+      const currentButton = buttons.includes(document.activeElement) ? document.activeElement
+        : buttons.find((button) => button.dataset.thread === current);
+      const next = offsetItem(buttons, currentButton, step);
+      select(next);
+      (selectThread.getClientRects().length ? selectThread : next).focus();
     },
     show() {
       if (started) return;
@@ -406,7 +399,6 @@ export function mountAtlas(root) {
     const button = event.target.closest('[data-part]');
     if (button) select(button.dataset.part);
   });
-  root.querySelector('.atlas-list').addEventListener('keydown', (event) => stepFocus(event, listButtons));
   figure.addEventListener('click', (event) => {
     const shape = event.target.closest('path[data-part]');
     if (shape) select(shape.dataset.part);
@@ -419,8 +411,12 @@ export function mountAtlas(root) {
   }
 
   return {
-    focusItem() {
-      listButtons.find((button) => button.dataset.part === selected).focus();
+    focusItem(step = 0) {
+      const current = listButtons.includes(document.activeElement) ? document.activeElement
+        : listButtons.find((button) => button.dataset.part === selected);
+      const next = offsetItem(listButtons, current, step);
+      if (step) select(next.dataset.part);
+      next.focus();
     },
     show() {
       paint();

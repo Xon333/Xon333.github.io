@@ -1,5 +1,5 @@
 import './sculpt.js';
-import { mountAtlas, mountT3oxide, stepFocus } from './demos.js';
+import { mountAtlas, mountT3oxide, offsetItem } from './demos.js';
 
 const list = document.querySelector('.project-list');
 const previewName = document.querySelector('#project-name');
@@ -33,30 +33,47 @@ function selectProject(project) {
   project.panel.hidden = false;
   previewName.textContent = project.name;
   openProject.href = project.href;
-  openProject.setAttribute('aria-label', `Open ${project.name}`);
+  openProject.title = `Open ${project.name}`;
+  openProject.setAttribute('aria-label', openProject.title);
   position.textContent = `${projects.indexOf(project) + 1}/${projects.length}`;
   selected = project;
   demos[project.panel.id].show();
 }
 
-// Arrow shortcuts apply only inside the project list or its demo.
-const projectButtons = projects.map(({ button }) => button);
 for (const project of projects) {
   project.button.addEventListener('click', () => selectProject(project));
-  project.button.addEventListener('keydown', (event) => {
-    if (stepFocus(event, projectButtons)) return;
-    if (event.key !== 'ArrowRight' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault();
-    selectProject(project);
-    demos[project.panel.id].focusItem();
-  });
-  project.panel.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowLeft' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.target.matches('input, textarea') || event.target.isContentEditable) return;
-    event.preventDefault();
-    project.button.focus();
-  });
 }
+
+document.addEventListener('keydown', (event) => {
+  const { target, key } = event;
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (target.closest?.('input, textarea, select') || target.isContentEditable) return;
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) return;
+  event.preventDefault();
+
+  const demo = demos[selected.panel.id];
+  const inDemo = selected.panel.contains(target);
+  const project = projects.find(({ button }) => button === target) ?? selected;
+  if (key === 'ArrowLeft') {
+    selected.button.focus();
+  } else if (key === 'ArrowRight') {
+    if (!inDemo) {
+      selectProject(project);
+      demos[project.panel.id].focusItem();
+    } else if (target.matches('.thread')) {
+      selected.panel.querySelector('.tui-panes [aria-pressed="true"]').focus();
+    }
+  } else {
+    const step = key === 'ArrowDown' ? 1 : -1;
+    if (inDemo) {
+      demo.focusItem(step);
+    } else {
+      const next = offsetItem(projects, project, step);
+      selectProject(next);
+      next.button.focus();
+    }
+  }
+});
 
 document.querySelector('.terminal-status').hidden = false;
 position.textContent = `1/${projects.length}`;
