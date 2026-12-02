@@ -1,4 +1,12 @@
 @font-face {
+  font-family: "Instrument Sans";
+  src: url("./assets/fonts/InstrumentSans-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "OpenMono Nerd";
   src: url("./assets/fonts/OpenMonoNerd-Regular.woff2") format("woff2");
   font-style: normal;
@@ -36,7 +44,7 @@
   --text: #deded9;
   --ice: #faf9f4;
   --cyan: #87d6e0;
-  --lime: #b4e690;
+  --jade: #72f1c6;
   --muted: #aaa9a4;
   --line: #373735;
   --mono: "OpenMono Nerd", "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
@@ -147,8 +155,8 @@ button:focus-visible {
   align-content: safe center;
   justify-items: center;
   min-width: 0;
-  padding: clamp(1.75rem, 5svh, 4rem) clamp(1rem, 3vw, 2rem);
-  perspective: 1800px;
+  padding: clamp(2.5rem, 8svh, 6rem) clamp(1.125rem, 4vw, 4rem);
+  perspective: 1300px;
 }
 
 .terminal {
@@ -157,17 +165,34 @@ button:focus-visible {
   --glare-x: 30%;
   --glare-y: 0%;
   position: relative;
-  width: min(100%, 62rem);
+  width: min(100%, 57rem);
+  perspective: inherit;
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  font: 0.9375rem/1.5 var(--mono);
+}
+
+.terminal-shell {
+  position: relative;
   min-width: 0;
   border: 1px solid rgb(0 0 0 / 0.7);
   border-radius: 0.875rem;
   background:
-    radial-gradient(120% 90% at var(--glare-x) var(--glare-y), rgb(128 188 208 / 0.035), transparent 55%),
+    radial-gradient(120% 90% at var(--glare-x) var(--glare-y), rgb(149 204 216 / 0.085), transparent 55%),
     linear-gradient(163deg, rgb(23 23 23 / 0.98), rgb(12 12 12 / 0.98) 46%, rgb(17 17 17 / 0.98));
   box-shadow: var(--slab-edge), var(--slab-shadow);
+}
+
+.terminal-shell, .terminal::before {
   transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-  transition: transform 400ms var(--ease);
-  font: 0.9375rem/1.5 var(--mono);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .terminal-shell, .terminal::before { animation: terminal-drift 12s ease-in-out infinite alternate; }
+}
+
+@keyframes terminal-drift {
+  from { translate: 0 1px; rotate: 0.8 1 0 -0.36deg; }
+  to { translate: 0 -2px; rotate: 0.8 1 0 0.36deg; }
 }
 
 .terminal-bar,
@@ -252,7 +277,7 @@ button:focus-visible {
   border-radius: 0.25rem;
   background: transparent;
   color: var(--ice);
-  font: inherit;
+  font: 600 0.95rem/1.4 var(--sans);
   overflow-wrap: anywhere;
   text-align: left;
   text-decoration: none;
@@ -267,7 +292,7 @@ button:focus-visible {
 .project-list button::before {
   width: 0.35rem;
   height: 0.35rem;
-  border: solid var(--lime);
+  border: solid var(--jade);
   border-width: 1px 1px 0 0;
   opacity: 0;
   transform: rotate(45deg);
@@ -278,8 +303,8 @@ button:focus-visible {
 .project-list a::before { content: "›"; color: var(--cyan); }
 
 .project-list button[aria-pressed="true"] {
-  border-color: rgb(167 215 131 / 0.35);
-  color: var(--lime);
+  border-color: rgb(114 241 198 / 0.35);
+  color: var(--jade);
 }
 
 .project-list button[aria-pressed="true"]::before { opacity: 1; }
@@ -299,7 +324,7 @@ button:focus-visible {
   vertical-align: -0.10em;
 }
 
-/* The preview has its own terminal chrome. Its content stays in document flow. */
+/* The header stays above a single, bounded demo workspace on desktop. */
 .preview-head, .demo-bar, .tui-head, .tui-status {
   display: flex;
   align-items: center;
@@ -311,13 +336,15 @@ button:focus-visible {
 
 .demo {
   min-width: 0;
-  min-height: 23rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: clamp(23.5rem, 50svh, 26.5rem);
   margin-top: 0.85rem;
   overflow-wrap: anywhere;
   border: 1px solid var(--line);
   border-radius: 0.35rem;
-  background: #080808;
-  font-size: 0.8125rem;
+  background: #0c0c0d;
+  font: 0.9rem/1.45 var(--sans);
 }
 .demo p, .demo dl, .demo dd, .demo ul, .demo ol { margin: 0; }
 .demo input, .demo button, .demo select, .demo kbd, .demo code { font: inherit; }
@@ -330,17 +357,18 @@ button:focus-visible {
   cursor: pointer;
 }
 .demo button:hover, .demo summary:hover { color: var(--ice); background: #252525; }
-.demo button[aria-pressed="true"], .demo button[aria-expanded="true"] { color: var(--lime); background: #15221b; }
+.demo button[aria-pressed="true"], .demo button[aria-expanded="true"] { color: var(--jade); background: #142a24; }
 .demo :focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
 .demo input { min-width: 0; border: 0; background: transparent; color: var(--ice); }
 .demo input::placeholder { color: var(--muted); }
-.demo-bar { padding: 0.58rem 0.9rem; border-bottom: 1px solid var(--line); background: #181818; }
+.demo kbd, .demo code, .msg-meter, .tui-status, .tui-composer, .demo-bar { font-family: var(--mono); }
+.demo-bar { font-size: 0.81rem; padding: 0.58rem 0.9rem; border-bottom: 1px solid var(--line); background: #181818; }
 .demo-title, .msg-title { color: var(--ice); font-weight: 600; }
-.tui-heading, .tui-status, .atlas-latin { color: var(--muted); font-size: 0.75rem; }
+.tui-heading, .tui-status, .atlas-system { color: var(--muted); font-size: 0.75rem; }
 .atlas-tools, .msg-options { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .msg-options kbd { color: var(--muted); margin-right: 0.25rem; }
 
-.tui-grid { display: grid; grid-template-columns: minmax(8rem, 27%) minmax(0, 1fr); min-height: 20.7rem; }
+.tui-grid { display: grid; grid-template-columns: minmax(8rem, 27%) minmax(0, 1fr); min-height: 0; }
 .tui-browse { padding: 0.45rem 0; border-right: 1px solid var(--line); background: #101010; }
 .tui-heading { margin: 0.7rem 0.7rem 0.25rem !important; color: var(--cyan); }
 .thread-picker { display: none; }
@@ -354,15 +382,15 @@ button:focus-visible {
   border-radius: 0;
   background: transparent;
   text-align: left;
-  font-size: 0.78rem;
+  font-size: 0.86rem;
 }
 .thread::before { content: "·"; color: var(--muted); }
 .thread[data-state="failed"]::before, .thread[data-state="waiting"]::before { content: "!"; color: #d3b47c; }
 .thread[data-state="running"]::before { content: "›"; color: var(--cyan); }
-.thread[aria-pressed="true"] { box-shadow: inset 2px 0 var(--lime); }
-.thread[aria-pressed="true"]::before { content: "›"; color: var(--lime); }
+.thread[aria-pressed="true"] { box-shadow: inset 2px 0 var(--jade); }
+.thread[aria-pressed="true"]::before { content: "›"; color: var(--jade); }
 .thread[data-unread]::after, .thread[data-draft]::after { content: "•"; color: var(--cyan); }
-.tui-main { display: grid; grid-template-rows: auto 1fr auto auto; min-width: 0; }
+.tui-main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; min-width: 0; min-height: 0; }
 .tui-head, .tui-log, .tui-composer, .tui-status { padding: 0.65rem 0.9rem; }
 .tui-head { color: var(--ice); border-bottom: 1px solid var(--line); }
 .tui-panes { display: flex; gap: 0.25rem; }
@@ -372,12 +400,12 @@ button:focus-visible {
 .tui-activity dt { color: var(--muted); }
 .msg .msg-checks { list-style: none; padding: 0; margin-top: 0.4rem; }
 .msg-checks li::before { content: "› "; color: var(--cyan); }
-.msg-checks li[data-state="done"]::before { content: "✓ "; color: var(--lime); }
+.msg-checks li[data-state="done"]::before { content: "✓ "; color: var(--jade); }
 .tui-log { display: grid; align-content: start; gap: 0.8rem; }
 .msg { padding-left: 0.7rem; border-left: 2px solid #467078; }
 .msg b { color: var(--cyan); font-size: 0.72rem; }
-.msg-agent { border-color: #3a5036; }
-.msg-agent b, .diff-add, .msg-answered { color: var(--lime); }
+.msg-agent { border-color: #356858; }
+.msg-agent b, .diff-add, .msg-answered { color: var(--jade); }
 .msg-title { margin-block: 0.2rem !important; }
 .msg ul { padding-left: 1.15rem; }
 .msg code { display: block; white-space: pre-wrap; }
@@ -385,17 +413,24 @@ button:focus-visible {
 .msg-error, .diff-del { color: #daa98b; }
 .diff-path, .diff-hunk { color: var(--cyan); }
 .msg-meter > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; }
-.meter-bar { height: 3px; background: linear-gradient(to right, var(--lime) calc(var(--fill) * 100%), #303030 0); }
+.meter-bar { height: 3px; background: linear-gradient(to right, var(--jade) calc(var(--fill) * 100%), #303030 0); }
 .tui-history summary { cursor: pointer; color: var(--cyan); }
 .tui-history .msg { margin-top: 0.6rem; }
 .tui-composer { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; border-top: 1px solid var(--line); }
 .tui-composer button { min-width: 2.5rem; min-height: 2.1rem; font-size: 1rem; }
 .tui-composer input { width: 100%; padding: 0.35rem 0.1rem; text-overflow: ellipsis; }
 .tui-status { justify-content: flex-start; gap: 0.65rem; border-top: 1px solid var(--line); padding-block: 0.42rem; }
-.chip-effort { color: var(--lime); }
+.chip-effort { color: var(--jade); }
 .tui-run { margin-left: auto; }
 
 .atlas-grid { display: grid; grid-template-columns: minmax(6.5rem, 32%) minmax(0, 1fr); }
+.tui-grid, .atlas-grid { height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.tui-log, .tui-activity, .tui-browse, .atlas-side, .atlas-view {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #42615b transparent;
+}
 .atlas-side { padding: 0.75rem; border-right: 1px solid var(--line); }
 .atlas-crumb { color: var(--cyan); }
 .atlas-list { display: grid; margin-block: 0.5rem; }
@@ -414,8 +449,6 @@ button:focus-visible {
 .atlas-note { margin-top: 0.3rem !important; }
 
 .terminal-status {
-  grid-template-columns: 1fr auto;
-  gap: 0.75rem;
   border-top: 1px solid var(--line);
   border-radius: inherit;
   border-start-start-radius: 0;
@@ -434,20 +467,11 @@ button:focus-visible {
   width: 0.35rem;
   height: 0.35rem;
   border-radius: 50%;
-  background: var(--lime);
+  background: var(--jade);
   content: "";
 }
 
-#project-position { color: var(--lime); }
-
-.keyboard-help kbd {
-  padding: 0.02rem 0.25rem;
-  border: 1px solid var(--line);
-  border-radius: 0.1875rem;
-  color: var(--cyan);
-  font: inherit;
-}
-
+#project-position { color: var(--jade); }
 
 /* Rim light: a gradient hairline that follows the pointer around the slab. */
 .terminal::before,
@@ -464,6 +488,8 @@ button:focus-visible {
   pointer-events: none;
   content: "";
 }
+
+.terminal::before { inset: 0; border-radius: 0.875rem; }
 
 /* A faceted obsidian shard floats beside each page title. */
 .shard {
@@ -517,7 +543,7 @@ button:focus-visible {
 }
 
 .project-list button[aria-pressed="true"] {
-  background: linear-gradient(180deg, rgb(167 215 131 / 0.11), transparent 75%), #181c16;
+  background: linear-gradient(180deg, rgb(114 241 198 / 0.11), transparent 75%), #12201d;
 }
 
 @media (max-width: 41rem) {
@@ -530,7 +556,10 @@ button:focus-visible {
   .tui-browse { padding: 0.45rem 0.7rem; border: 0; border-bottom: 1px solid var(--line); }
   .thread-picker:not([hidden]) { display: flex; align-items: center; gap: 0.6rem; color: var(--cyan); }
   .tui-browse:has(.thread-picker:not([hidden])) :is(.thread, .tui-heading) { display: none; }
-  .demo { min-height: 0; }
+  .demo { height: auto; grid-template-rows: auto auto; }
+  .tui-grid, .atlas-grid { height: auto; grid-template-rows: auto; }
+  .tui-main { grid-template-rows: auto 1fr auto auto; }
+  .tui-log, .tui-activity, .tui-browse, .atlas-side, .atlas-view { overflow: visible; }
   .cavern-shard { left: 67%; bottom: 69%; }
 
   .project-preview {
@@ -539,14 +568,12 @@ button:focus-visible {
   }
 }
 
-@media (max-width: 24rem) {
-  .terminal-status { grid-template-columns: 1fr; }
+@media (max-width: 32rem) {
+  .atlas-grid { grid-template-columns: 1fr; }
+  .atlas-side { border: 0; border-bottom: 1px solid var(--line); }
+  .atlas-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+  .atlas-list button { padding-inline: 0.35rem; }
 }
-
-@media (any-pointer: coarse) {
-  .keyboard-help { display: none; }
-}
-
 
 /* Project pages share the obsidian stage but scroll as documents. */
 .page { display: block; }
@@ -651,7 +678,6 @@ button:focus-visible {
     linear-gradient(168deg, #23272c, #0c0d0f 48%, #131518);
   box-shadow: var(--slab-edge), var(--slab-shadow);
   transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-  transition: transform 400ms var(--ease);
 }
 
 .slab img {
@@ -746,7 +772,8 @@ button:focus-visible {
   .site-foot a,
   .more a { transition: none; }
 
-  .terminal,
+  .terminal-shell,
+  .terminal::before,
   .slab,
   .key { transform: none !important; }
 

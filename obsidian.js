@@ -12,62 +12,80 @@ uniform vec3 uPointer;
 uniform sampler2D uObsidian;
 out vec4 pixel;
 
-float luminance(vec2 uv) {
-  return dot(texture(uObsidian, uv).rgb, vec3(0.2126, 0.7152, 0.0722));
+// A fractured plane. Interpolate three corners and keep the exact face slope
+// so large faces stay flat and their intersections catch a hard grazing light.
+float sampleCorner(vec2 p) {
+  vec3 h = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+  h += dot(h, h.yxz + 33.33);
+  return fract((h.x + h.y) * h.z);
+}
+
+vec3 fracture(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 f = fract(p);
+  vec2 corner = step(1.0, f.x + f.y) * vec2(1.0);
+  float a = sampleCorner(cell + corner);
+  vec2 slope = (vec2(sampleCorner(cell + vec2(1, 0)), sampleCorner(cell + vec2(0, 1))) - a);
+  if (corner.x > 0.5) slope = -slope.yx;
+  return vec3(a + dot(f - corner, slope), slope);
 }
 
 void main() {
-  vec2 texels = vec2(textureSize(uObsidian, 0));
   vec2 viewport = gl_FragCoord.xy / uResolution;
-  float aspect = uResolution.x * texels.y / (uResolution.y * texels.x);
-  vec2 cover = min(vec2(aspect, 1.0 / aspect), 1.0);
-  vec2 uv = 0.5 + (viewport - 0.5) * cover * 0.99;
+  vec2 aspect = vec2(uResolution.x / uResolution.y, 1.0);
+  vec2 ray = (viewport - vec2(0.48, 0.54)) * aspect * 1.65;
+  vec2 look = (uPointer.xy - 0.5) * uPointer.z;
 
-  float depth = luminance(uv);
-  vec2 viewShift = (uPointer.xy - 0.5) * uPointer.z;
-  uv += viewShift * cover * (0.003 + 0.018 * depth);
+  // Look down a cleft. The opposite banks recede to a common vanishing line.
+  vec2 across = vec2(0.88, 0.475);
+  vec2 along = vec2(-across.y, across.x);
+  float crossRay = dot(ray, across);
+  float bank = sign(crossRay);
+  float distanceToWall = (1.0 - bank * dot(look, across) * 0.065) / max(abs(crossRay), 0.036);
+  vec2 direction = vec2(dot(ray, along), 1.0);
+  vec2 origin = vec2(dot(look, along) * 0.07 + bank * 7.24, 0.0);
 
-  // The luminance gradient gives the local slope of the photographed ridges.
-  vec2 texel = 1.0 / texels;
-  vec2 dx = vec2(texel.x, 0.0);
-  vec2 dy = vec2(0.0, texel.y);
-  vec2 slope = vec2(
-    luminance(uv + dx) - luminance(uv - dx),
-    luminance(uv + dy) - luminance(uv - dy)
-  );
-  vec3 normal = normalize(vec3(-16.0 * slope, 1.0));
+  // Broad tilted plates sit at different depths. The image supplies only grain.
+  mat2 bedding = mat2(2.64, 0.72, -1.02, 2.08);
+  vec2 bed = bedding * (origin + direction * distanceToWall);
+  float relief = fracture(bed * 0.68).x;
+  bed = bedding * (origin + direction * distanceToWall * (0.88 + relief * 0.22));
+  vec3 plates = fracture(bed * 0.68);
+  vec3 chips = fracture(bed * 2.4 + plates.x * 0.6);
+  vec2 grainUV = bed * vec2(0.17, 0.28);
+  vec2 texel = 1.0 / vec2(textureSize(uObsidian, 0));
+  float grain = texture(uObsidian, grainUV).g;
+  vec2 ridges = vec2(texture(uObsidian, grainUV + vec2(texel.x, 0.0)).g,
+                     texture(uObsidian, grainUV + vec2(0.0, texel.y)).g) - grain;
+  vec3 normal = normalize(vec3(plates.yz + 0.34 * chips.yz + 3.2 * ridges, 0.68));
+  vec3 light = normalize(vec3(-0.72 + look.x * 0.95, 0.62 + look.y * 0.75, 0.24));
+  float grazing = max(dot(normal, light), 0.0);
+  float glint = pow(grazing, 5.0);
+  vec3 rock = mix(vec3(0.035, 0.047, 0.064), vec3(0.145, 0.183, 0.212),
+                  0.60 * grazing + 0.24 * plates.x + 0.16 * grain);
+  rock *= 0.56 + 2.7 * grain;
+  rock += vec3(0.14, 0.19, 0.20) * glint * (0.45 + grain);
 
-  float stone = luminance(uv);
-  // Split sheared cells along their cleavage planes. The photo keeps each face
-  // irregular without drawing a repeated triangle outline across the stone.
-  vec2 bed = (uv - 0.5) * vec2(16.0, 9.0);
-  bed = mat2(1.0, 0.34, -0.62, 1.0) * bed;
-  bed += 0.37 * sin(bed.yx * vec2(0.94, 0.67));
-  vec2 face = floor(bed);
-  vec2 local = fract(bed);
-  float upper = step(1.0, local.x + local.y);
-  float grain = fract(sin(dot(mod(face, 53.0), vec2(23.17, 81.43)) + upper * 4.7) * 15731.74);
-  float cleavage = min(min(local.x, local.y), abs(1.0 - local.x - local.y));
-  float rim = 1.0 - smoothstep(0.003, 0.027, cleavage);
-  float body = smoothstep(0.025, 0.58, stone);
-  vec3 basalt = mix(vec3(0.012, 0.017, 0.027), vec3(0.118, 0.147, 0.178),
-                    body * (0.50 + grain * 0.50));
-  basalt += grain * vec3(0.021, 0.026, 0.030);
+  // Fold a ribbon of ore through the strata. Chips split the mineral into
+  // translucent faces, with a bright lip on just one side of each ribbon.
+  float strata = bed.y * 0.45 + bed.x * 0.27 + plates.x * 1.10 + chips.x * 0.15 + grain * 0.09;
+  float seam = fract(strata) - 0.5;
+  float aa = clamp(fwidth(strata), 0.001, 0.045);
+  float width = 0.012 + 0.085 * pow(plates.x, 2.0);
+  float vein = 1.0 - smoothstep(width, width + aa, abs(seam));
+  float lip = 1.0 - smoothstep(0.002, 0.004 + aa, abs(seam + width * 0.62));
+  float hairline = 1.0 - smoothstep(0.002, 0.003 + aa, abs(seam - 0.115 - chips.x * 0.08));
+  vec3 crystal = fracture(bed * vec2(6.4, 12.0));
+  float flash = pow(clamp(0.5 + dot(crystal.yz, light.xy) * 0.65, 0.0, 1.0), 3.0);
+  vec3 ore = mix(vec3(0.035, 0.64, 0.39), vec3(0.32, 0.83, 0.96), smoothstep(0.3, 0.8, chips.x));
+  float lode = smoothstep(0.20, 0.60, plates.x + 0.12 * chips.x);
+  rock += ore * lode * (vein * (0.13 + 0.71 * flash) + 0.65 * lip + 0.20 * hairline);
+  rock += vec3(0.58, 0.87, 0.90) * vein * lode * pow(flash, 4.0);
 
-  // Mineral colour appears along broken faces in two oblique bands.
-  float seam = sin(bed.x * 0.78 - bed.y * 1.13 + sin(bed.y));
-  vec3 mineral = mix(vec3(0.16, 0.47, 0.19), vec3(0.08, 0.42, 0.58), step(0.0, seam));
-  float deposit = smoothstep(0.57, 0.95, abs(seam)) * smoothstep(0.26, 0.79, grain);
-  vec2 reach = (uPointer.xy - viewport) * vec2(uResolution.x / uResolution.y, 1.0);
-  vec3 light = normalize(vec3(reach + vec2(-0.25, 0.18), 0.18));
-  float grazing = max(dot(normal, light) - light.z, 0.0);
-  float glint = (0.27 + 0.29 * grazing * uPointer.z) * body + 0.098 * rim;
-  vec3 rock = basalt + mineral * deposit * glint;
-  float edge = length((viewport - vec2(0.51, 0.51)) * vec2(1.33, 1.45));
-  float exposure = mix(1.05, 0.16, smoothstep(0.30, 0.99, edge));
-  // Tiny inclusions catch light where a mineral seam crosses a shaded ridge.
-  float fleck = smoothstep(0.58, 0.87, grazing) * (1.0 - body) * deposit;
-  pixel = vec4(rock * exposure + mineral * fleck * rim * 0.27, 1.0);
+  float haze = exp(-0.17 * distanceToWall);
+  vec3 air = mix(vec3(0.022, 0.037, 0.052), vec3(0.068, 0.12, 0.15),
+                 smoothstep(-0.45, 0.58, dot(ray, along)));
+  pixel = vec4(mix(air, rock, haze), 1.0);
 }`;
 
 function createProgram(gl) {
@@ -153,8 +171,8 @@ function mountObsidian(canvas) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
     if (gl.getError() !== gl.NO_ERROR) {
       gl.deleteTexture(texture);
       gl.deleteProgram(program);

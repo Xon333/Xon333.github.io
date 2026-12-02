@@ -199,7 +199,7 @@ export function mountT3oxide(root) {
 
   function render() {
     const thread = threads[current];
-    // Fold old turns so the browser can scroll the whole document naturally.
+    // Keep recent turns together. Earlier messages can be expanded in the log.
     const previous = thread.log.slice(0, -2);
     log.replaceChildren();
     if (previous.length) {
@@ -342,12 +342,12 @@ export function mountT3oxide(root) {
 /* ---------------------------------------------------------------- Human Atlas */
 
 const PARTS = {
-  humerus: ['Humerus', 'Humerus · skeletal system', 'Its distal end meets radius and ulna at the elbow.'],
-  radius: ['Radius', 'Radius · skeletal system', 'Rolls around the ulna to turn the palm.'],
-  ulna: ['Ulna', 'Ulna · skeletal system', 'The olecranon forms the point of the elbow.'],
-  biceps: ['Biceps brachii', 'Musculus biceps brachii · muscular', 'Flexes the elbow and turns the palm up.'],
-  brachialis: ['Brachialis', 'Musculus brachialis · muscular', 'Main elbow flexor, deep to the biceps.'],
-  triceps: ['Triceps brachii', 'Musculus triceps brachii · muscular', 'Straightens the elbow.'],
+  humerus: ['Humerus', 'skeletal system', 'Its distal end meets radius and ulna at the elbow.'],
+  radius: ['Radius', 'skeletal system', 'Rolls around the ulna to turn the palm.'],
+  ulna: ['Ulna', 'skeletal system', 'The olecranon forms the point of the elbow.'],
+  biceps: ['Biceps brachii', 'muscular system', 'Flexes the elbow and turns the palm up.'],
+  brachialis: ['Brachialis', 'muscular system', 'Main elbow flexor, deep to the biceps.'],
+  triceps: ['Triceps brachii', 'muscular system', 'Straightens the elbow.'],
 };
 
 export function mountAtlas(root) {
@@ -364,9 +364,9 @@ export function mountAtlas(root) {
   const on = (name) => toggles[name].getAttribute('aria-pressed') === 'true';
 
   function paint() {
-    const [name, latin, note] = PARTS[selected];
+    const [name, system, note] = PARTS[selected];
     root.querySelector('#atlas-name').textContent = name;
-    root.querySelector('#atlas-latin').textContent = latin;
+    root.querySelector('#atlas-system').textContent = system;
     root.querySelector('#atlas-note').textContent = note;
     press(listButtons, listButtons.find((button) => button.dataset.part === selected));
 

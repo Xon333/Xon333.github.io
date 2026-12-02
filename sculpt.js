@@ -1,46 +1,58 @@
-// Tilt obsidian slabs toward a fine pointer and swing their rim light with it.
+// The fixed frame gives each slab a stable pointer origin as its surface turns.
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
-const slabs = document.querySelectorAll('[data-sculpt]');
+const slabs = Array.from(document.querySelectorAll('[data-sculpt]'), (element) => ({
+  element, strength: Number(element.dataset.sculpt) || 3, x: 0, y: 0, toX: 0, toY: 0,
+}));
+let frame = 0;
+let lastTime = 0;
 
-function reset(slab) {
-  for (const property of ['--tilt-x', '--tilt-y', '--glare-x', '--glare-y', '--rim-angle']) {
-    slab.style.removeProperty(property);
+function draw(time) {
+  const blend = 1 - Math.exp(-Math.min(time - lastTime, 50) / 135);
+  lastTime = time;
+  frame = 0;
+  let moving = false;
+  for (const slab of slabs) {
+    for (const [axis, target] of [['x', slab.toX], ['y', slab.toY]]) {
+      const delta = target - slab[axis];
+      slab[axis] += Math.abs(delta) < 0.001 ? delta : delta * blend;
+    }
+    const { element, x, y, strength } = slab;
+    element.style.setProperty('--tilt-x', `${(-y * strength).toFixed(3)}deg`);
+    element.style.setProperty('--tilt-y', `${(x * strength * 1.3).toFixed(3)}deg`);
+    element.style.setProperty('--glare-x', `${(47 + 55 * x).toFixed(2)}%`);
+    element.style.setProperty('--glare-y', `${(24 + 55 * y).toFixed(2)}%`);
+    element.style.setProperty('--rim-angle', `${(145 + 90 * x - 65 * y).toFixed(2)}deg`);
+    moving ||= x !== slab.toX || y !== slab.toY;
   }
+  if (moving) frame = requestAnimationFrame(draw);
 }
 
-let frame = 0;
-let latest;
-
-function update() {
-  frame = 0;
-  for (const slab of slabs) {
-    const box = slab.getBoundingClientRect();
-    const x = Math.min(Math.max((latest.clientX - box.left) / box.width, -0.25), 1.25);
-    const y = Math.min(Math.max((latest.clientY - box.top) / box.height, -0.25), 1.25);
-    const strength = Number(slab.dataset.sculpt) || 3;
-    slab.style.setProperty('--tilt-x', `${((0.5 - y) * strength).toFixed(2)}deg`);
-    slab.style.setProperty('--tilt-y', `${((x - 0.5) * strength * 1.4).toFixed(2)}deg`);
-    slab.style.setProperty('--glare-x', `${(x * 100).toFixed(1)}%`);
-    slab.style.setProperty('--glare-y', `${(y * 100).toFixed(1)}%`);
-    const angle = Math.atan2(y - 0.5, x - 0.5) * 180 / Math.PI + 90;
-    slab.style.setProperty('--rim-angle', `${angle.toFixed(0)}deg`);
+function schedule() {
+  if (!frame) {
+    lastTime = performance.now();
+    frame = requestAnimationFrame(draw);
   }
 }
 
 window.addEventListener('pointermove', (event) => {
   if (motion.matches || !finePointer.matches || event.pointerType !== 'mouse') return;
-  latest = event;
-  if (!frame) frame = requestAnimationFrame(update);
+  for (const slab of slabs) {
+    const box = slab.element.getBoundingClientRect();
+    slab.toX = Math.max(-1, Math.min(1, 2 * (event.clientX - box.left) / box.width - 1));
+    slab.toY = Math.max(-1, Math.min(1, 2 * (event.clientY - box.top) / box.height - 1));
+  }
+  schedule();
 }, { passive: true });
 
-function resetScene() {
-  cancelAnimationFrame(frame);
-  frame = 0;
-  slabs.forEach(reset);
+function release() {
+  for (const slab of slabs) {
+    slab.toX = slab.toY = 0;
+    if (motion.matches || !finePointer.matches) slab.x = slab.y = 0;
+  }
+  schedule();
 }
-
-document.documentElement.addEventListener('pointerleave', resetScene);
-window.addEventListener('blur', resetScene);
-motion.addEventListener('change', resetScene);
-finePointer.addEventListener('change', resetScene);
+document.documentElement.addEventListener('pointerleave', release);
+window.addEventListener('blur', release);
+motion.addEventListener('change', release);
+finePointer.addEventListener('change', release);
