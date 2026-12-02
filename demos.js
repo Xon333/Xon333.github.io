@@ -1,7 +1,6 @@
 // Interactive previews for the project terminal. All data is sample data.
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, motion.matches ? 0 : ms));
-const SVG = 'http://www.w3.org/2000/svg';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -10,28 +9,8 @@ function el(tag, className, text) {
   return node;
 }
 
-function svg(tag, attributes = {}) {
-  const node = document.createElementNS(SVG, tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  return node;
-}
-
 function press(buttons, active) {
   for (const button of buttons) button.setAttribute('aria-pressed', String(button === active));
-}
-
-function clock(seconds) {
-  const whole = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
-}
-
-// Deterministic noise so the sample charts look identical on every load.
-function noise(seed) {
-  let state = seed;
-  return () => {
-    state = (state * 1664525 + 1013904223) % 4294967296;
-    return state / 4294967296;
-  };
 }
 
 export function stepFocus(event, buttons, activate = true) {
@@ -172,7 +151,7 @@ function renderMessage(message) {
   return box;
 }
 
-function mountT3oxide(root) {
+export function mountT3oxide(root) {
   const log = root.querySelector('#tui-log');
   const title = root.querySelector('#tui-title');
   const form = root.querySelector('#tui-composer');
@@ -215,7 +194,6 @@ function mountT3oxide(root) {
     press(paneButtons, button);
     activity.hidden = button.getAttribute('aria-controls') !== activity.id;
     log.hidden = !activity.hidden;
-    root.querySelector('#tui-pane-label').textContent = button.textContent.toLowerCase();
     if (!activity.hidden) showActivity();
   });
 
@@ -357,272 +335,6 @@ function mountT3oxide(root) {
   };
 }
 
-/* ---------------------------------------------------------------- ytfast */
-
-const TRACKS = [
-  { title: 'Glass Current', artist: 'Sample Artist', collection: 'After Hours', length: 222, hue: 330 },
-  { title: 'Night Ferry', artist: 'Sample Artist', collection: 'After Hours', length: 198, hue: 152 },
-  { title: 'Lowlight', artist: 'Demo Ensemble', collection: 'Liked songs', length: 251, hue: 205 },
-  { title: 'Paper Satellites', artist: 'Demo Ensemble', collection: 'Liked songs', length: 184, hue: 28 },
-  { title: 'Long Rides', artist: 'Field Tapes', collection: 'Long Rides', length: 263, hue: 96 },
-];
-
-const LIBRARY = {
-  search: { query: 'glass', rows: [[0, 'Glass Current', 'Sample Artist']] },
-  playlists: { rows: [[4, 'Long Rides', '61 songs'], [0, 'After Hours', '24 songs'], [2, 'Focus', '38 songs']] },
-  liked: { rows: [[2, 'Lowlight', '4:11'], [3, 'Paper Satellites', '3:04'], [1, 'Night Ferry', '3:18']] },
-  albums: { rows: [[0, 'After Hours', 'Sample Artist'], [4, 'Field Tapes', 'Field Tapes']] },
-};
-
-function mountYtfast(root) {
-  const titleNode = root.querySelector('#yt-title');
-  const artistNode = root.querySelector('#yt-artist');
-  const time = root.querySelector('#yt-time');
-  const duration = root.querySelector('#yt-duration');
-  const seek = root.querySelector('#yt-seek');
-  const play = root.querySelector('#yt-play');
-  const shuffle = root.querySelector('#yt-shuffle');
-  const list = root.querySelector('#yt-list');
-  const launchers = Array.from(root.querySelectorAll('[data-launch]'));
-  let index = 0;
-  let position = 78;
-  let playing = true;
-  let timer = 0;
-  let visible = false;
-  let last = 0;
-
-  function paint() {
-    const track = TRACKS[index];
-    titleNode.textContent = track.title;
-    artistNode.textContent = `${track.artist} · ${track.collection}`;
-    seek.max = track.length;
-    seek.value = position;
-    seek.style.setProperty('--progress', `${(position / track.length) * 100}%`);
-    time.textContent = clock(position);
-    duration.textContent = clock(track.length);
-    root.style.setProperty('--art-hue', track.hue);
-    root.toggleAttribute('data-playing', playing);
-    play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-  }
-
-  function load(next, autoplay = true) {
-    index = (next + TRACKS.length) % TRACKS.length;
-    position = 0;
-    playing = autoplay;
-    paint();
-    sync();
-  }
-
-  function step(direction) {
-    if (shuffle.getAttribute('aria-pressed') === 'true' && direction > 0) {
-      load(index + 1 + Math.floor(Math.random() * (TRACKS.length - 1)));
-    } else {
-      load(index + direction);
-    }
-  }
-
-  function tick(now) {
-    position += (now - last) / 1000;
-    last = now;
-    if (position >= TRACKS[index].length) step(1);
-    else paint();
-  }
-
-  function sync() {
-    const run = visible && playing && document.visibilityState === 'visible';
-    if (run && !timer) {
-      last = performance.now();
-      timer = setInterval(() => tick(performance.now()), 250);
-    } else if (!run && timer) {
-      clearInterval(timer);
-      timer = 0;
-    }
-  }
-
-  function toggle() {
-    playing = !playing;
-    paint();
-    sync();
-  }
-
-  function collapse() {
-    for (const launcher of launchers) launcher.setAttribute('aria-expanded', 'false');
-    list.hidden = true;
-  }
-
-  function expand(launcher) {
-    const open = launcher.getAttribute('aria-expanded') === 'true';
-    collapse();
-    if (open) return;
-    launcher.setAttribute('aria-expanded', 'true');
-    const { query, rows } = LIBRARY[launcher.dataset.launch];
-    const items = [];
-    if (query) {
-      const row = el('li', 'yt-query');
-      row.append(el('kbd', '', '⌘F'), el('span', '', query), el('span', 'yt-caret'));
-      items.push(row);
-    }
-    for (const [track, name, detail] of rows) {
-      const row = el('li');
-      const button = el('button');
-      button.type = 'button';
-      button.dataset.track = track;
-      button.append(el('span', '', name), el('span', 'yt-row-detail', detail));
-      row.append(button);
-      items.push(row);
-    }
-    list.replaceChildren(...items);
-    list.hidden = false;
-  }
-
-  play.addEventListener('click', toggle);
-  root.querySelector('#yt-prev').addEventListener('click', () => (position > 3 ? (position = 0, paint()) : step(-1)));
-  root.querySelector('#yt-next').addEventListener('click', () => step(1));
-  shuffle.addEventListener('click', () => {
-    const on = shuffle.getAttribute('aria-pressed') !== 'true';
-    shuffle.setAttribute('aria-pressed', String(on));
-    shuffle.textContent = on ? 'Shuffle On' : 'Shuffle Off';
-  });
-  seek.addEventListener('input', () => {
-    position = Number(seek.value);
-    paint();
-  });
-  for (const launcher of launchers) launcher.addEventListener('click', () => expand(launcher));
-  list.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-track]');
-    if (button) load(Number(button.dataset.track));
-  });
-  root.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !list.hidden) {
-      collapse();
-    } else if (event.key === ' ' && event.target !== seek && !event.target.matches('button')) {
-      event.preventDefault();
-      toggle();
-    }
-  });
-  document.addEventListener('visibilitychange', sync);
-
-  paint();
-  return {
-    show() {
-      visible = true;
-      sync();
-    },
-    hide() {
-      visible = false;
-      sync();
-    },
-  };
-}
-
-/* ---------------------------------------------------------------- NodeVelo */
-
-function rideSamples() {
-  const random = noise(7);
-  const samples = [];
-  const segments = [
-    [40, (t) => 135 + t * 55, null],
-    [32, () => 252, 'I1'], [16, () => 150, null],
-    [32, () => 246, 'I2'], [16, () => 150, null],
-    [32, (t) => (t < 0.5 ? 248 : 248 - (t - 0.5) * 80), 'I3'],
-    [24, (t) => 160 - t * 40, null],
-  ];
-  for (const [count, power, lap] of segments) {
-    for (let i = 0; i < count; i++) {
-      const jitter = (random() - 0.5) * (lap ? 18 : 26);
-      samples.push({ watts: Math.round(power(i / count) + jitter), lap });
-    }
-  }
-  return samples;
-}
-
-function mountNodeVelo(root) {
-  const chart = root.querySelector('#nv-chart');
-  const readout = root.querySelector('#nv-readout');
-  const samples = rideSamples();
-  const width = 400;
-  const height = 120;
-  const max = 340;
-  const x = (i) => (i / (samples.length - 1)) * width;
-  const y = (watts) => height - (watts / max) * height;
-
-  const graph = svg('svg', { viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
-  const defs = svg('defs');
-  const fill = svg('linearGradient', { id: 'nv-fill', x1: 0, y1: 0, x2: 0, y2: 1 });
-  fill.append(svg('stop', { offset: 0, 'stop-color': 'currentColor', 'stop-opacity': 0.32 }), svg('stop', { offset: 1, 'stop-color': 'currentColor', 'stop-opacity': 0 }));
-  defs.append(fill);
-  graph.append(defs);
-
-  let start = 0;
-  samples.forEach((sample, i) => {
-    const next = samples[i + 1];
-    if (sample.lap && (!next || next.lap !== sample.lap)) {
-      const band = svg('rect', { class: `nv-target${sample.lap === 'I3' ? ' nv-target-low' : ''}`, x: x(start), y: y(260), width: x(i) - x(start), height: y(240) - y(260) });
-      const label = svg('text', { class: 'nv-lap', x: x(start) + 3, y: y(268) });
-      label.textContent = sample.lap;
-      graph.append(band, label);
-    }
-    if (sample.lap && samples[i - 1]?.lap !== sample.lap) start = i;
-  });
-
-  const ftp = svg('line', { class: 'nv-ftp', x1: 0, x2: width, y1: y(265), y2: y(265) });
-  const points = samples.map((sample, i) => `${x(i).toFixed(1)},${y(sample.watts).toFixed(1)}`);
-  const area = svg('path', { class: 'nv-area', d: `M0,${height} L${points.join(' L')} L${width},${height}Z` });
-  const line = svg('polyline', { class: 'nv-line', points: points.join(' ') });
-  const cursor = svg('line', { class: 'nv-cursor', y1: 0, y2: height, x1: -10, x2: -10 });
-  const dot = svg('circle', { class: 'nv-dot', r: 2.6, cx: -10, cy: -10 });
-  graph.append(ftp, area, line, cursor, dot);
-  chart.prepend(graph);
-
-  const resting = 'FTP 265 W · hover the trace';
-  readout.textContent = resting;
-  chart.addEventListener('pointermove', (event) => {
-    const box = chart.getBoundingClientRect();
-    const ratio = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
-    const i = Math.round(ratio * (samples.length - 1));
-    const sample = samples[i];
-    cursor.setAttribute('x1', x(i));
-    cursor.setAttribute('x2', x(i));
-    dot.setAttribute('cx', x(i));
-    dot.setAttribute('cy', y(sample.watts));
-    readout.textContent = `${clock(i * 15)} · ${sample.watts} W${sample.lap ? ` · ${sample.lap}` : ''}`;
-  });
-  chart.addEventListener('pointerleave', () => {
-    cursor.setAttribute('x1', -10);
-    cursor.setAttribute('x2', -10);
-    dot.setAttribute('cy', -10);
-    readout.textContent = resting;
-  });
-
-  // Weekly load against the planned envelope.
-  const week = root.querySelector('#nv-week');
-  const days = [['M', 62], ['T', 0], ['W', 88], ['T', 45], ['F', 0], ['S', 74], ['S', null, 110]];
-  const load = svg('svg', { viewBox: '0 0 280 96', 'aria-hidden': 'true' });
-  const envelope = svg('path', { class: 'nv-envelope', d: 'M0,52 C60,44 120,40 280,30 L280,62 C120,70 60,74 0,80Z' });
-  load.append(envelope);
-  days.forEach(([label, value, planned], i) => {
-    const cx = 20 + i * 40;
-    const amount = value ?? planned;
-    const bar = svg('rect', { class: value === null ? 'nv-planned' : 'nv-done', x: cx - 9, y: 84 - amount * 0.62, width: 18, height: Math.max(amount * 0.62, 1.5), rx: 1.5 });
-    const text = svg('text', { class: 'nv-day', x: cx, y: 95 });
-    text.textContent = label;
-    load.append(bar, text);
-  });
-  week.append(load);
-
-  const publish = root.querySelector('#nv-publish');
-  publish.addEventListener('click', async () => {
-    if (publish.dataset.state) return;
-    publish.dataset.state = 'busy';
-    publish.textContent = 'Publishing…';
-    await wait(800);
-    publish.dataset.state = 'done';
-    publish.textContent = '✓ On the calendar · sample';
-  });
-
-  return {};
-}
-
 /* ---------------------------------------------------------------- Human Atlas */
 
 const PARTS = {
@@ -634,7 +346,7 @@ const PARTS = {
   triceps: ['Triceps brachii', 'Musculus triceps brachii · muscular', 'Straightens the elbow.'],
 };
 
-function mountAtlas(root) {
+export function mountAtlas(root) {
   const figure = root.querySelector('#atlas-figure');
   const flip = figure.querySelector('.atlas-flip');
   const label = figure.querySelector('#atlas-label');
@@ -705,181 +417,6 @@ function mountAtlas(root) {
   return {
     show() {
       paint();
-    },
-  };
-}
-
-/* ---------------------------------------------------------------- Stanza */
-
-const TAG_POSITIONS = {
-  maps: [52, 52], outdoors: [40, 128], type: [168, 34], design: [222, 92], reading: [300, 44],
-  notes: [322, 120], terminal: [168, 140], cycling: [96, 92], training: [262, 150], new: [128, 152],
-};
-
-function mountStanza(root) {
-  const queue = root.querySelector('#stanza-queue');
-  const saves = root.querySelector('#stanza-saves');
-  const search = root.querySelector('#stanza-search');
-  const toast = root.querySelector('#stanza-toast');
-  const queueCount = root.querySelector('#stanza-queue-count');
-  const libraryCount = root.querySelector('#stanza-library-count');
-  const graph = root.querySelector('#stanza-graph');
-  const libraryTab = root.querySelector('[aria-controls="stanza-library"]');
-  const mapTab = root.querySelector('[aria-controls="stanza-map"]');
-
-  function counts() {
-    queueCount.textContent = queue.querySelectorAll('li:not(.is-leaving)').length;
-    libraryCount.textContent = saves.querySelectorAll('li[data-tags]').length;
-  }
-
-  function filter() {
-    const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    let shown = 0;
-    for (const row of saves.querySelectorAll('li[data-tags]')) {
-      const haystack = `${row.textContent} ${row.dataset.tags}`.toLowerCase();
-      row.hidden = !terms.every((term) => haystack.includes(term));
-      if (!row.hidden) shown++;
-    }
-    saves.querySelector('.stanza-empty')?.remove();
-    if (!shown) saves.append(el('li', 'stanza-empty', `no saves match “${search.value.trim()}”`));
-  }
-
-  function drawMap() {
-    const rows = Array.from(saves.querySelectorAll('li[data-tags]'));
-    const edges = svg('g', { class: 'map-edges' });
-    const nodes = svg('g', { class: 'map-nodes' });
-    const used = new Set();
-    rows.forEach((row, i) => {
-      const tags = row.dataset.tags.split(' ').filter((name) => TAG_POSITIONS[name]);
-      const [sx, sy] = tags.reduce(([ax, ay], name) => [ax + TAG_POSITIONS[name][0] / tags.length, ay + TAG_POSITIONS[name][1] / tags.length], [0, 0]);
-      const px = sx + ((i % 3) - 1) * 9;
-      const py = sy + ((i % 2) ? 10 : -8);
-      for (const name of tags) {
-        used.add(name);
-        edges.append(svg('line', { x1: px, y1: py, x2: TAG_POSITIONS[name][0], y2: TAG_POSITIONS[name][1], 'data-tag': name }));
-      }
-      const dot = svg('circle', { class: 'map-item', cx: px, cy: py, r: 2.6 });
-      const tip = svg('title');
-      tip.textContent = row.querySelector('.item').textContent;
-      dot.append(tip);
-      nodes.append(dot);
-    });
-    for (const name of used) {
-      const [cx, cy] = TAG_POSITIONS[name];
-      const group = svg('g', { class: 'map-tag', 'data-tag': name, tabindex: 0, role: 'button', 'aria-label': `Show saves tagged ${name}` });
-      const text = svg('text', { x: cx, y: cy - 8 });
-      text.textContent = name;
-      group.append(svg('circle', { cx, cy, r: 4.5 }), text);
-      nodes.append(group);
-    }
-    graph.replaceChildren(edges, nodes);
-  }
-
-  function highlight(name) {
-    for (const line of graph.querySelectorAll('.map-edges line')) line.classList.toggle('is-lit', line.dataset.tag === name);
-    for (const group of graph.querySelectorAll('.map-tag')) group.classList.toggle('is-lit', group.dataset.tag === name);
-  }
-
-  function openTag(name) {
-    search.value = name;
-    filter();
-    libraryTab.click();
-  }
-
-  queue.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-act]');
-    if (!button) return;
-    const row = button.closest('li');
-    if (row.classList.contains('is-leaving')) return;
-    const item = row.querySelector('.item').textContent;
-    const act = button.dataset.act;
-    if (act === 'watch' || act === 'maybe') {
-      const already = row.dataset.decision === act;
-      if (already) delete row.dataset.decision;
-      else row.dataset.decision = act;
-      for (const choice of row.querySelectorAll('[data-act="watch"], [data-act="maybe"]')) {
-        choice.setAttribute('aria-pressed', String(!already && choice === button));
-      }
-      toast.textContent = already ? 'Decision cleared' : `${button.textContent} · ${item}`;
-      return;
-    }
-    row.classList.add('is-leaving');
-    if (act === 'save') {
-      const saved = el('li');
-      saved.dataset.tags = `new ${row.dataset.source === 'yt' ? 'video' : 'thread'}`;
-      saved.append(el('span', 'item', item), el('span', 'tags', `new · ${row.dataset.source === 'yt' ? 'YouTube' : 'X'}`));
-      saves.prepend(saved);
-      filter();
-      drawMap();
-      toast.textContent = `Saved to Library · ${item}`;
-    } else {
-      toast.textContent = `Skipped · ${item}`;
-    }
-    counts();
-    setTimeout(() => {
-      row.remove();
-      if (!queue.children.length) queue.append(el('li', 'stanza-empty', 'Queue clear ✓  nothing left to review'));
-    }, motion.matches ? 0 : 260);
-  });
-
-  search.addEventListener('input', filter);
-  graph.addEventListener('pointerover', (event) => highlight(event.target.closest('.map-tag')?.dataset.tag));
-  graph.addEventListener('pointerleave', () => highlight(null));
-  graph.addEventListener('focusin', (event) => highlight(event.target.closest('.map-tag')?.dataset.tag));
-  graph.addEventListener('click', (event) => {
-    const group = event.target.closest('.map-tag');
-    if (group) openTag(group.dataset.tag);
-  });
-  graph.addEventListener('keydown', (event) => {
-    const group = event.target.closest('.map-tag');
-    if (group && (event.key === 'Enter' || event.key === ' ')) {
-      event.preventDefault();
-      openTag(group.dataset.tag);
-    }
-  });
-  mapTab.addEventListener('click', drawMap);
-
-  counts();
-  drawMap();
-  return {};
-}
-
-/* ---------------------------------------------------------------- shared */
-
-export function mountDemos(preview) {
-  // Tabs inside a sample: click, or press its number while the sample has focus.
-  preview.addEventListener('click', (event) => {
-    const button = event.target.closest('.demo-tabs button');
-    if (!button) return;
-    const group = Array.from(button.closest('.demo-tabs').querySelectorAll('button'));
-    press(group, button);
-    for (const tab of group) document.getElementById(tab.getAttribute('aria-controls')).hidden = tab !== button;
-  });
-  preview.addEventListener('keydown', (event) => {
-    if (event.target.matches('input') || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (!/^[1-9]$/.test(event.key)) return;
-    const demo = event.target.closest('.demo');
-    const tab = demo?.querySelectorAll('.demo-tabs button')[Number(event.key) - 1];
-    if (!tab) return;
-    event.preventDefault();
-    tab.click();
-  });
-
-  const controllers = {
-    'demo-t3oxide': mountT3oxide(preview.querySelector('#demo-t3oxide')),
-    'demo-ytfast': mountYtfast(preview.querySelector('#demo-ytfast')),
-    'demo-nodevelo': mountNodeVelo(preview.querySelector('#demo-nodevelo')),
-    'demo-atlas': mountAtlas(preview.querySelector('#demo-atlas')),
-    'demo-stanza': mountStanza(preview.querySelector('#demo-stanza')),
-  };
-  let active = null;
-
-  return {
-    show(id) {
-      if (active === id) return;
-      controllers[active]?.hide?.();
-      active = id;
-      controllers[id]?.show?.();
     },
   };
 }
