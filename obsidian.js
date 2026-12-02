@@ -8,7 +8,6 @@ const fragmentSource = `#version 300 es
 precision highp float;
 
 uniform vec2 uResolution;
-uniform vec3 uPointer;
 uniform float uInset;
 uniform float uTravel;
 uniform float uGlow;
@@ -37,30 +36,28 @@ void main() {
   vec2 viewport = gl_FragCoord.xy / uResolution;
   vec2 aspect = vec2(uResolution.x / uResolution.y, 1.0);
   vec2 ray = (viewport - vec2(0.48, 0.54)) * aspect * 1.65;
-  vec2 look = (uPointer.xy - 0.5) * uPointer.z;
 
-  // Keep the banks in ray space. Only the camera's position along them changes.
+  // The banks have a fixed cross-section extruded along the camera's path.
+  // A ray to the same stone keeps its bearing as the camera moves forward.
   vec2 across = vec2(0.88, 0.475);
   vec2 along = vec2(-across.y, across.x);
   float run = dot(ray, along);
   float acrossRay = dot(ray, across);
-  float recess = 1.0 - smoothstep(0.20, 1.05, abs(acrossRay));
-  float bend = 0.16 * sin(2.4 * run + 0.4) + 0.05 * sin(4.3 * run - 0.85);
-  float crossRay = acrossRay - 0.375 * recess * bend;
+  float radius = max(length(ray), 0.0001);
+  float bearing = run / radius;
+  float recess = smoothstep(0.2, 0.95, abs(bearing));
+  float bend = 0.16 * sin(2.4 * bearing + 0.4) + 0.05 * sin(4.3 * bearing - 0.85);
+  float crossRay = acrossRay - radius * 0.375 * recess * bend;
   float bank = crossRay < 0.0 ? -1.0 : 1.0;
-  float aperture = 1.0 + 0.375 * recess * (0.25 * sin(2.8 * run + bank * 1.9)
-                                         + 0.10 * sin(4.2 * run - bank * 0.7));
-  float offset = bank * dot(look, across) * 0.065;
-  float distanceToWall = (aperture - offset) / max(abs(crossRay), 0.036);
-  vec2 direction = vec2(run, 1.0);
-  vec2 origin = vec2(dot(look, along) * 0.07 + bank * 7.24, 0.0);
+  float aperture = 1.0 + 0.375 * recess * (0.25 * sin(2.8 * bearing + bank * 1.9)
+                                         + 0.10 * sin(4.2 * bearing - bank * 0.7));
+  float distanceToWall = aperture / max(abs(crossRay), 0.001);
 
-  // Establish the depth of the plates before sliding along their bedding.
+  // Every face, chip and seam uses this same world-space intersection.
+  vec2 origin = vec2(bank * 7.24, uInset + uTravel);
+  vec2 hit = origin + vec2(run, 1.0) * distanceToWall;
   mat2 bedding = mat2(2.64, 0.72, -1.02, 2.08);
-  vec2 bed = bedding * (origin + direction * distanceToWall);
-  float relief = fracture(bed * 0.68).x;
-  origin.y += uInset + uTravel;
-  bed = bedding * (origin + direction * distanceToWall * (0.88 + relief * 0.22));
+  vec2 bed = bedding * hit;
   vec3 plates = fracture(bed * 0.68);
   vec3 chips = fracture(bed * 2.4 + plates.x * 0.6);
   vec2 grainUV = bed * vec2(0.17, 0.28);
@@ -69,7 +66,7 @@ void main() {
   vec2 ridges = vec2(texture(uObsidian, grainUV + vec2(texel.x, 0.0)).g,
                      texture(uObsidian, grainUV + vec2(0.0, texel.y)).g) - grain;
   vec3 normal = normalize(vec3(plates.yz + 0.34 * chips.yz + 3.2 * ridges, 0.68));
-  vec3 light = normalize(vec3(-0.72 + look.x * 0.95, 0.62 + look.y * 0.75, 0.24));
+  vec3 light = normalize(vec3(-0.72, 0.62, 0.24));
   float grazing = max(dot(normal, light), 0.0);
   float glint = pow(grazing, 5.0);
   vec3 rock = mix(vec3(0.044, 0.041, 0.039), vec3(0.203, 0.192, 0.177),
@@ -79,7 +76,7 @@ void main() {
 
   // Fold a ribbon of ore through the strata. Chips split the mineral into
   // translucent faces, with a bright lip on just one side of each ribbon.
-  float strata = bed.y * 0.45 + bed.x * 0.27 + plates.x * 1.10 + chips.x * 0.15 + grain * 0.09;
+  float strata = bed.y * 0.45 + bed.x * 0.27 + plates.x * 1.10 + chips.x * 0.15;
   float seam = fract(strata) - 0.5;
   float aa = clamp(fwidth(strata), 0.001, 0.045);
   float width = 0.012 + 0.085 * pow(plates.x, 2.0);
@@ -120,11 +117,7 @@ function mountObsidian(canvas, inset) {
   if (!gl) return;
 
   const image = new Image();
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const pointer = [0.5, 0.5, 0];
-  const target = [...pointer];
   let resolution;
-  let pointerUniform;
   let travelUniform;
   let glowUniform;
   let travel = 0;
@@ -157,28 +150,12 @@ function mountObsidian(canvas, inset) {
       canvas.height = pixelsHigh;
     }
 
-    if (document.body.dataset.passage === 'leaving') {
-      target[0] = target[1] = 0.5;
-      target[2] = 0;
-    }
-    let moving = false;
-    const blend = 1 - Math.exp(-Math.min(elapsed, 50) / 60);
-    for (let i = 0; i < pointer.length; i++) {
-      const difference = target[i] - pointer[i];
-      pointer[i] += motion.matches || Math.abs(difference) < 0.003
-        ? difference
-        : difference * blend;
-      moving ||= pointer[i] !== target[i];
-    }
-
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.uniform2f(resolution, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    gl.uniform3fv(pointerUniform, pointer);
     gl.uniform1f(travelUniform, travel);
     gl.uniform1f(glowUniform, glow);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     canvas.toggleAttribute('data-rendered', true);
-    if (moving) schedule();
   }
 
   function initialize() {
@@ -202,18 +179,10 @@ function mountObsidian(canvas, inset) {
     gl.useProgram(program);
     gl.uniform1i(gl.getUniformLocation(program, 'uObsidian'), 0);
     resolution = gl.getUniformLocation(program, 'uResolution');
-    pointerUniform = gl.getUniformLocation(program, 'uPointer');
     travelUniform = gl.getUniformLocation(program, 'uTravel');
     glowUniform = gl.getUniformLocation(program, 'uGlow');
     gl.uniform1f(gl.getUniformLocation(program, 'uInset'), inset);
     canDraw = true;
-    schedule();
-  }
-
-  function resetPointer() {
-    target[0] = 0.5;
-    target[1] = 0.5;
-    target[2] = 0;
     schedule();
   }
 
@@ -226,15 +195,6 @@ function mountObsidian(canvas, inset) {
   });
   canvas.addEventListener('webglcontextrestored', initialize);
   window.addEventListener('resize', schedule);
-  window.addEventListener('pointermove', (event) => {
-    if (motion.matches || document.body.dataset.passage || event.pointerType !== 'mouse') return;
-    target[0] = event.clientX / canvas.clientWidth;
-    target[1] = 1 - event.clientY / canvas.clientHeight;
-    target[2] = 1;
-    schedule();
-  }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', resetPointer);
-  motion.addEventListener('change', resetPointer);
   image.addEventListener('load', initialize, { once: true });
   image.src = new URL('./assets/obsidian-bg.webp', import.meta.url);
   return (depth, lift) => {
@@ -247,7 +207,7 @@ function mountObsidian(canvas, inset) {
 
 const product = document.querySelector('.product');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const productDepth = 0.44;
+const productDepth = 0.32;
 const inset = product ? productDepth : 0;
 const updateCamera = mountObsidian(document.querySelector('.obsidian'), inset);
 const passageKey = 'obsidian-arrival';
@@ -341,7 +301,7 @@ function advance(time) {
     }
     moving = true;
   } else {
-    const targetDepth = inset + scrollProgress * 0.14;
+    const targetDepth = inset + scrollProgress * 0.10;
     const targetGlow = product ? 0.06 + scrollProgress * 0.085 : 0;
     const blend = motion.matches ? 1 : 1 - Math.exp(-Math.min(time - lastFrame, 64) / 115);
     depth += (targetDepth - depth) * blend;
