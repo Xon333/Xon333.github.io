@@ -1,9 +1,7 @@
 // The fixed frame gives each slab a stable pointer origin as its surface turns.
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
-const slabs = Array.from(document.querySelectorAll('[data-sculpt]'), (element) => ({
-  element, strength: Number(element.dataset.sculpt) || 3, x: 0, y: 0, toX: 0, toY: 0,
-}));
+let slabs = [];
 let frame = 0;
 let lastTime = 0;
 
@@ -35,7 +33,7 @@ function schedule() {
   }
 }
 
-window.addEventListener('pointermove', (event) => {
+function aim(event) {
   if (motion.matches || !finePointer.matches || event.pointerType !== 'mouse') return;
   for (const slab of slabs) {
     const box = slab.element.getBoundingClientRect();
@@ -43,7 +41,7 @@ window.addEventListener('pointermove', (event) => {
     slab.toY = Math.max(-1, Math.min(1, 2 * (event.clientY - box.top) / box.height - 1));
   }
   schedule();
-}, { passive: true });
+}
 
 function release() {
   for (const slab of slabs) {
@@ -52,7 +50,20 @@ function release() {
   }
   schedule();
 }
-document.documentElement.addEventListener('pointerleave', release);
-window.addEventListener('blur', release);
-motion.addEventListener('change', release);
-finePointer.addEventListener('change', release);
+
+export function mountSculpt(signal) {
+  slabs = Array.from(document.querySelectorAll('[data-sculpt]'), (element) => ({
+    element, strength: Number(element.dataset.sculpt) || 3, x: 0, y: 0, toX: 0, toY: 0,
+  }));
+  window.addEventListener('pointermove', aim, { passive: true, signal });
+  document.documentElement.addEventListener('pointerleave', release, { signal });
+  window.addEventListener('blur', release, { signal });
+  motion.addEventListener('change', release, { signal });
+  finePointer.addEventListener('change', release, { signal });
+  release();
+  signal.addEventListener('abort', () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    slabs = [];
+  }, { once: true });
+}

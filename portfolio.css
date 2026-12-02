@@ -143,6 +143,9 @@ body::before {
 
 a { color: inherit; }
 
+/* The page swap moves reading focus to the new main landmark. */
+main[tabindex="-1"]:focus { outline: none; }
+
 a:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--cyan);
@@ -774,9 +777,6 @@ button:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  ::view-transition-group(root) { animation-duration: 150ms; }
-
   [data-passage="leaving"] :is(.terminal-stage, .product, .cavern-shards),
   [data-passage="leaving"] :is(.site-bar, .site-foot) {
     animation: cavern-depart 420ms ease-in-out both;

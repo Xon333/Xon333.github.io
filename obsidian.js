@@ -1,3 +1,6 @@
+import { mountPortfolio } from './portfolio.js?passage';
+import { mountSculpt } from './sculpt.js?passage';
+
 const vertexSource = `#version 300 es
 void main() {
   vec2 corner = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
@@ -8,7 +11,6 @@ const fragmentSource = `#version 300 es
 precision highp float;
 
 uniform vec2 uResolution;
-uniform float uInset;
 uniform float uTravel;
 uniform float uGlow;
 uniform sampler2D uObsidian;
@@ -35,7 +37,8 @@ vec3 fracture(vec2 p) {
 void main() {
   vec2 viewport = gl_FragCoord.xy / uResolution;
   vec2 aspect = vec2(uResolution.x / uResolution.y, 1.0);
-  vec2 ray = (viewport - vec2(0.48, 0.54)) * aspect * 1.65;
+  float lens = mix(2.65, 1.65, smoothstep(0.0, 1.0, uTravel));
+  vec2 ray = (viewport - vec2(0.48, 0.54)) * aspect * lens;
 
   // The banks have a fixed cross-section extruded along the camera's path.
   // A ray to the same stone keeps its bearing as the camera moves forward.
@@ -54,7 +57,7 @@ void main() {
   float distanceToWall = aperture / max(abs(crossRay), 0.001);
 
   // Every face, chip and seam uses this same world-space intersection.
-  vec2 origin = vec2(bank * 7.24, uInset + uTravel);
+  vec2 origin = vec2(bank * 7.24, uTravel);
   vec2 hit = origin + vec2(run, 1.0) * distanceToWall;
   mat2 bedding = mat2(2.64, 0.72, -1.02, 2.08);
   vec2 bed = bedding * hit;
@@ -69,10 +72,10 @@ void main() {
   vec3 light = normalize(vec3(-0.72, 0.62, 0.24));
   float grazing = max(dot(normal, light), 0.0);
   float glint = pow(grazing, 5.0);
-  vec3 rock = mix(vec3(0.044, 0.041, 0.039), vec3(0.203, 0.192, 0.177),
+  vec3 rock = mix(vec3(0.068, 0.064, 0.059), vec3(0.252, 0.238, 0.217),
                   0.60 * grazing + 0.24 * plates.x + 0.16 * grain);
   rock *= 0.56 + 2.7 * grain;
-  rock += vec3(0.18, 0.176, 0.166) * glint * (0.45 + grain);
+  rock += vec3(0.22, 0.212, 0.19) * glint * (0.45 + grain);
 
   // Fold a ribbon of ore through the strata. Chips split the mineral into
   // translucent faces, with a bright lip on just one side of each ribbon.
@@ -87,11 +90,11 @@ void main() {
   float flash = pow(clamp(0.5 + dot(crystal.yz, light.xy) * 0.65, 0.0, 1.0), 3.0);
   vec3 ore = mix(vec3(0.048, 0.48, 0.24), vec3(0.35, 0.72, 0.49), smoothstep(0.3, 0.8, chips.x));
   float lode = smoothstep(0.20, 0.60, plates.x + 0.12 * chips.x);
-  rock += (1.0 + uGlow) * ore * lode * (vein * (0.13 + 0.71 * flash) + 0.65 * lip + 0.20 * hairline);
+  rock += (1.0 + 1.22 * uGlow) * ore * lode * (vein * (0.13 + 0.07 * uGlow + 0.71 * flash) + 0.65 * lip + 0.20 * hairline);
   rock += vec3(0.76, 0.83, 0.70) * vein * lode * pow(flash, 4.0);
 
   float haze = exp(-0.17 * distanceToWall);
-  vec3 air = mix(vec3(0.022, 0.021, 0.020), vec3(0.073, 0.070, 0.064),
+  vec3 air = mix(vec3(0.054, 0.051, 0.046), vec3(0.116, 0.109, 0.096),
                  smoothstep(-0.45, 0.58, dot(ray, along)));
   pixel = vec4(mix(air, rock, haze), 1.0);
 }`;
@@ -112,7 +115,7 @@ function createProgram(gl) {
   return null;
 }
 
-function mountObsidian(canvas, inset) {
+function mountObsidian(canvas, initialDepth) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
   if (!gl) return;
 
@@ -120,7 +123,7 @@ function mountObsidian(canvas, inset) {
   let resolution;
   let travelUniform;
   let glowUniform;
-  let travel = 0;
+  let travel = initialDepth;
   let glow = 0;
   let frame = 0;
   let canDraw = false;
@@ -181,7 +184,6 @@ function mountObsidian(canvas, inset) {
     resolution = gl.getUniformLocation(program, 'uResolution');
     travelUniform = gl.getUniformLocation(program, 'uTravel');
     glowUniform = gl.getUniformLocation(program, 'uGlow');
-    gl.uniform1f(gl.getUniformLocation(program, 'uInset'), inset);
     canDraw = true;
     schedule();
   }
@@ -205,82 +207,150 @@ function mountObsidian(canvas, inset) {
   };
 }
 
-const product = document.querySelector('.product');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const productDepth = 0.32;
-const inset = product ? productDepth : 0;
-const updateCamera = mountObsidian(document.querySelector('.obsidian'), inset);
-const passageKey = 'obsidian-arrival';
+const productDepth = 1;
 const duration = 420;
-let depth = inset;
-let glow = 0;
-let destination;
-let frame = 0;
-let passageStart = 0;
-let startDepth = inset;
-let startGlow = 0;
-let lastFrame = 0;
-
-function consumeArrival() {
-  try {
-    const marker = JSON.parse(sessionStorage.getItem(passageKey));
-    sessionStorage.removeItem(passageKey);
-    return marker?.path === location.pathname && Date.now() < marker.expires;
-  } catch {
-    return false;
-  }
-}
-
-function navigate() {
-  try {
-    sessionStorage.setItem(passageKey, JSON.stringify({
-      path: destination.pathname, expires: Date.now() + 5000,
-    }));
-  } catch { /* The link also works with storage disabled. */ }
-  location.assign(destination.href);
-}
-
-export function bindCavernLink(link) {
-  link.addEventListener('click', (event) => {
-    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
-        event.altKey || event.shiftKey || motion.matches || link.origin !== location.origin) return;
-    event.preventDefault();
-    if (destination) return;
-    destination = new URL(link.href);
-    startDepth = depth;
-    startGlow = glow;
-    passageStart = performance.now();
-    document.body.dataset.passage = 'leaving';
-    schedule();
-  });
-}
-
-const hero = product?.querySelector('.product-hero');
-const showcase = product?.querySelector('.showcase');
-const featureGrid = product?.querySelector('.feature-grid');
-const cards = Array.from(document.querySelectorAll('.feature'));
 const clamp = (n) => Math.min(1, Math.max(0, n));
-let scrollProgress = 0;
+const foreground = ':scope > :is(header, main, footer, .cavern-shards)';
 
-function trackScroll() {
-  if (product && !motion.matches) {
-    const height = innerHeight;
-    const extent = Math.max(1, document.documentElement.scrollHeight - height);
-    scrollProgress = clamp(scrollY / extent);
-    // Measure the layout boxes. Only their children move.
-    const heroExit = clamp(scrollY / Math.max(hero.offsetHeight, height * 0.38));
-    const stage = clamp(1 - (showcase.getBoundingClientRect().top - height * 0.12) / (height * 0.48));
-    const gridTop = featureGrid.getBoundingClientRect().top;
-    const reveals = cards.map((card, i) =>
-      clamp((height * 0.98 - gridTop - card.offsetTop) / (height * 0.24) - i * 0.12));
-    product.style.setProperty('--hero-exit', heroExit.toFixed(4));
-    product.style.setProperty('--stage', stage.toFixed(4));
-    cards.forEach((card, i) => card.style.setProperty('--reveal', reveals[i].toFixed(4)));
+function readPage(doc) {
+  return {
+    nodes: Array.from(doc.body.querySelectorAll(foreground)),
+    className: doc.body.className,
+    title: doc.title,
+    canonical: doc.querySelector('[rel="canonical"]').href,
+    description: doc.querySelector('[name="description"]').content,
+  };
+}
+
+let page = readPage(document);
+const pages = new Map([[location.pathname, Promise.resolve(page)]]);
+let listeners;
+let scrollProgress = 0;
+let depth = page.className === 'page' ? productDepth : 0;
+let glow = depth ? 0.22 : 0;
+const updateCamera = mountObsidian(document.querySelector('.obsidian'), depth);
+let frame = 0;
+let lastFrame = 0;
+let passage;
+let request = 0;
+
+function loadPage(path) {
+  if (!pages.has(path)) {
+    const pending = fetch(path).then(async (response) => {
+      if (!response.ok) throw new Error('Cavern page unavailable');
+      const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+      if (!doc.querySelector('main') || !doc.querySelector('.obsidian')) throw new Error('Invalid cavern page');
+      return readPage(doc);
+    }).catch((error) => {
+      pages.delete(path);
+      throw error;
+    });
+    pages.set(path, pending);
+  }
+  return pages.get(path);
+}
+
+function mountPage() {
+  listeners = new AbortController();
+  const { signal } = listeners;
+  mountSculpt(signal);
+  const product = document.querySelector('.product');
+  scrollProgress = 0;
+  if (product) {
+    const hero = product.querySelector('.product-hero');
+    const showcase = product.querySelector('.showcase');
+    const featureGrid = product.querySelector('.feature-grid');
+    const cards = Array.from(product.querySelectorAll('.feature'));
+    function trackScroll() {
+      if (motion.matches) {
+        scrollProgress = 0;
+        schedule();
+        return;
+      }
+      const height = innerHeight;
+      const extent = Math.max(1, document.documentElement.scrollHeight - height);
+      scrollProgress = clamp(scrollY / extent);
+      // Measure the layout boxes. Only their children move.
+      const heroExit = clamp(scrollY / Math.max(hero.offsetHeight, height * 0.38));
+      const stage = clamp(1 - (showcase.getBoundingClientRect().top - height * 0.12) / (height * 0.48));
+      const gridTop = featureGrid.getBoundingClientRect().top;
+      const reveals = cards.map((card, i) =>
+        clamp((height * 0.98 - gridTop - card.offsetTop) / (height * 0.24) - i * 0.12));
+      product.style.setProperty('--hero-exit', heroExit.toFixed(4));
+      product.style.setProperty('--stage', stage.toFixed(4));
+      cards.forEach((card, i) => card.style.setProperty('--reveal', reveals[i].toFixed(4)));
+      schedule();
+    }
+    window.addEventListener('scroll', trackScroll, { passive: true, signal });
+    window.addEventListener('resize', trackScroll, { signal });
+    motion.addEventListener('change', trackScroll, { signal });
+    document.fonts.ready.then(() => { if (!signal.aborted) trackScroll(); });
+    trackScroll();
   } else {
-    scrollProgress = 0;
+    // The cached terminal keeps its demo state and node-local controls.
+    page.navigateProjects ??= mountPortfolio();
+    document.addEventListener('keydown', page.navigateProjects, { signal });
+  }
+  const warm = () => loadPage(product ? '/' : '/t3oxide/').catch(() => {});
+  if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 1000 });
+  else setTimeout(warm, 0);
+  for (const link of document.querySelectorAll('#project-open, [data-cavern-return]')) {
+    link.addEventListener('pointerenter', warm, { once: true, signal });
+    link.addEventListener('focus', warm, { once: true, signal });
   }
   schedule();
 }
+
+function swap(next, url, push) {
+  listeners.abort();
+  for (const node of page.nodes) node.remove();
+  if (push) {
+    history.scrollRestoration = 'manual';
+    history.pushState(null, '', url);
+  }
+  page = next;
+  document.title = page.title;
+  document.querySelector('[rel="canonical"]').href = page.canonical;
+  document.querySelector('[name="description"]').content = page.description;
+  document.body.className = page.className;
+  document.body.append(...page.nodes);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  mountPage();
+  const main = document.querySelector('main');
+  main.tabIndex = -1;
+  main.focus({ preventScroll: true });
+}
+
+async function navigate(url, push) {
+  const id = ++request;
+  passage = null;
+  delete document.body.dataset.passage;
+  try {
+    const next = await loadPage(url.pathname);
+    if (id !== request || next === page) return;
+    if (!push || motion.matches) {
+      swap(next, url, push);
+      return;
+    }
+    passage = { next, url, start: performance.now(), depth, glow };
+    document.body.dataset.passage = 'leaving';
+    schedule();
+  } catch {
+    if (id !== request) return;
+    if (push) location.assign(url.href);
+    else location.reload();
+  }
+}
+
+document.addEventListener('click', (event) => {
+  const link = event.target.closest?.('#project-open, [data-cavern-return]');
+  if (!link || link.origin !== location.origin || motion.matches || event.defaultPrevented ||
+      event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  event.preventDefault();
+  if (!passage) navigate(new URL(link.href), true);
+});
+window.addEventListener('popstate', () => navigate(new URL(location.href), false));
 
 function schedule() {
   if (!frame) frame = requestAnimationFrame(advance);
@@ -289,20 +359,23 @@ function schedule() {
 function advance(time) {
   frame = 0;
   let moving = false;
-  if (destination) {
-    const t = motion.matches ? 1 : clamp((time - passageStart) / duration);
+  if (passage) {
+    const t = motion.matches ? 1 : clamp((time - passage.start) / duration);
     const eased = t * t * (3 - 2 * t);
-    depth = startDepth + ((product ? 0 : productDepth) - startDepth) * eased;
-    glow = startGlow + (0.26 - startGlow) * eased;
+    const target = passage.next.className === 'page' ? productDepth : 0;
+    // Finish the final stretch while the new foreground appears.
+    depth = passage.depth + (target - passage.depth) * 0.85 * eased;
+    glow = passage.glow + (1.0 - passage.glow) * eased;
     if (t === 1) {
-      updateCamera?.(depth - inset, glow);
-      navigate();
-      return;
+      swap(passage.next, passage.url, true);
+      passage = null;
+      document.body.dataset.passage = 'arriving';
     }
     moving = true;
   } else {
-    const targetDepth = inset + scrollProgress * 0.10;
-    const targetGlow = product ? 0.06 + scrollProgress * 0.085 : 0;
+    const inside = page.className === 'page';
+    const targetDepth = inside ? productDepth + scrollProgress * 0.10 : 0;
+    const targetGlow = inside ? 0.22 + scrollProgress * 0.43 : 0;
     const blend = motion.matches ? 1 : 1 - Math.exp(-Math.min(time - lastFrame, 64) / 115);
     depth += (targetDepth - depth) * blend;
     glow += (targetGlow - glow) * blend;
@@ -314,28 +387,16 @@ function advance(time) {
     }
   }
   lastFrame = time;
-  updateCamera?.(depth - inset, glow);
+  updateCamera?.(depth, glow);
   if (moving) schedule();
 }
 
-if (consumeArrival() && !motion.matches) {
-  document.body.dataset.passage = 'arriving';
-  glow = 0.26;
-}
-document.querySelectorAll('[data-cavern-return]').forEach(bindCavernLink);
-if (product) {
-  window.addEventListener('scroll', trackScroll, { passive: true });
-  window.addEventListener('resize', trackScroll);
-  document.fonts.ready.then(trackScroll);
-}
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) {
-    destination = null;
-    depth = inset;
-    glow = 0;
+    ++request;
+    passage = null;
     delete document.body.dataset.passage;
+    schedule();
   }
-  trackScroll();
 });
-motion.addEventListener('change', trackScroll);
-trackScroll();
+mountPage();
