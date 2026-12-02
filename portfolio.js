@@ -1,10 +1,12 @@
 import './sculpt.js';
+import { bindCavernLink } from './obsidian.js';
 import { mountAtlas, mountT3oxide, offsetItem } from './demos.js';
 
 const list = document.querySelector('.project-list');
 const previewName = document.querySelector('#project-name');
 const openProject = document.querySelector('#project-open');
 const position = document.querySelector('#project-position');
+bindCavernLink(openProject);
 
 // Links stay as the no-script fallback; with script, each row selects a live preview.
 const projects = Array.from(list.querySelectorAll('a'), (link, index) => {
