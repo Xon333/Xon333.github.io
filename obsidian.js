@@ -35,6 +35,32 @@ vec3 fracture(vec2 p) {
   return vec3(a + dot(f - corner, slope), slope);
 }
 
+// Each pair gives the left and right edges at a fixed section of the cleft.
+// Intersect the ray with those planes so the outline and all its seams share
+// one world position when the eye advances. The outer sections extend to infinity.
+float bankHit(vec3 eye, vec3 ray, float bank) {
+  const float cuts[5] = float[5](-4.2, -1.6, 0.35, 2.4, 5.8);
+  const vec2 edges[5] = vec2[5](vec2(-1.6, 1.0), vec2(-0.74, 1.72),
+    vec2(-1.42, 0.92), vec2(-1.70, 0.76), vec2(-0.84, 1.62));
+  float section = eye.y + 0.24 * eye.z;
+  float rate = ray.y + 0.24;
+  float distance = 32.0;
+  for (int i = 0; i < 6; ++i) {
+    int a = max(i - 1, 0), b = min(i, 4);
+    int side = bank < 0.0 ? 0 : 1;
+    float edge = mix(bank * 1.12, edges[a][side], 0.375);
+    float slope = 0.375 * (edges[b][side] - edges[a][side]) / max(cuts[b] - cuts[a], 0.01);
+    float taper = bank * 0.045;
+    float closing = ray.x - slope * rate + taper;
+    if (bank * closing <= 0.0001) continue;
+    float t = (edge + slope * (section - cuts[a]) - taper * eye.z - eye.x) / closing;
+    float hitSection = section + t * rate;
+    if (t > 0.0 && (i == 0 || hitSection >= cuts[a]) && (i == 5 || hitSection <= cuts[b]))
+      distance = min(distance, t);
+  }
+  return distance;
+}
+
 void main() {
   vec2 viewport = gl_FragCoord.xy / uResolution;
   vec2 aspect = vec2(uResolution.x / uResolution.y, 1.0);
@@ -44,18 +70,19 @@ void main() {
   // Look down a cleft. The opposite banks recede to a common vanishing line.
   vec2 across = vec2(0.88, 0.475);
   vec2 along = vec2(-across.y, across.x);
-  float run = dot(ray, along);
-  float crossRay = dot(ray, across) - 0.045 * sin(run * 2.1 + 0.35) - 0.02 * sin(run * 4.2 - 0.7);
-  float bank = sign(crossRay);
-  float distanceToWall = (1.0 - bank * dot(look, across) * 0.065) / max(abs(crossRay), 0.036);
-  vec2 direction = vec2(run, 1.0);
-  vec2 origin = vec2(dot(look, along) * 0.07 + bank * 7.24, uTravel);
+  vec3 direction = vec3(dot(ray, across), dot(ray, along), 1.0);
+  vec3 eye = vec3(dot(look, across) * 0.065, dot(look, along) * 0.07, uTravel);
+  float left = bankHit(eye, direction, -1.0);
+  float right = bankHit(eye, direction, 1.0);
+  float distanceToWall = min(left, right);
+  float bank = left < right ? -1.0 : 1.0;
+  vec2 hit = eye.yz + direction.yz * distanceToWall;
 
-  // Broad tilted plates sit at different depths. The image supplies only grain.
+  // Anchor the stepped relief to the stone, including its displacement.
   mat2 bedding = mat2(2.64, 0.72, -1.02, 2.08);
-  vec2 bed = bedding * (origin + direction * distanceToWall);
-  float relief = fracture(bed * 0.68).x;
-  bed = bedding * (origin + direction * distanceToWall * (0.88 + relief * 0.22));
+  vec2 bankOffset = vec2(bank * 7.24, 0.0);
+  float relief = fracture(bedding * (bankOffset + hit) * 0.68).x;
+  vec2 bed = bedding * (bankOffset + hit * (0.88 + relief * 0.22));
   vec3 plates = fracture(bed * 0.68);
   vec3 chips = fracture(bed * 2.4 + plates.x * 0.6);
   vec2 grainUV = bed * vec2(0.17, 0.28);
@@ -67,10 +94,10 @@ void main() {
   vec3 light = normalize(vec3(-0.72 + look.x * 0.95, 0.62 + look.y * 0.75, 0.24));
   float grazing = max(dot(normal, light), 0.0);
   float glint = pow(grazing, 5.0);
-  vec3 rock = mix(vec3(0.042, 0.044, 0.044), vec3(0.165, 0.172, 0.168),
+  vec3 rock = mix(vec3(0.043, 0.043, 0.039), vec3(0.202, 0.204, 0.192),
                   0.60 * grazing + 0.24 * plates.x + 0.16 * grain);
   rock *= 0.56 + 2.7 * grain;
-  rock += vec3(0.17, 0.18, 0.175) * glint * (0.45 + grain);
+  rock += vec3(0.25, 0.25, 0.227) * glint * (0.45 + grain);
 
   // Fold a ribbon of ore through the strata. Chips split the mineral into
   // translucent faces, with a bright lip on just one side of each ribbon.
@@ -85,12 +112,14 @@ void main() {
   float flash = pow(clamp(0.5 + dot(crystal.yz, light.xy) * 0.65, 0.0, 1.0), 3.0);
   vec3 ore = mix(vec3(0.045, 0.58, 0.34), vec3(0.32, 0.80, 0.58), smoothstep(0.3, 0.8, chips.x));
   float lode = smoothstep(0.20, 0.60, plates.x + 0.12 * chips.x);
-  rock += (1.0 + 1.15 * uGlow) * ore * lode * (vein * (0.13 + 0.08 * uGlow + 0.71 * flash) + 0.65 * lip + 0.20 * hairline);
-  rock += vec3(0.68, 0.88, 0.78) * (1.0 + 0.5 * uGlow) * vein * lode * pow(flash, 4.0);
+  rock += ore * lode * (vein * (0.14 + 0.65 * flash) + 0.56 * lip + 0.18 * hairline);
+  rock += vec3(0.68, 0.88, 0.72) * vein * lode * pow(flash, 4.0);
+  // Light transmits through the seams and into a narrow band of their host stone.
+  float shoulder = 1.0 - smoothstep(width, width + 0.08, abs(seam));
+  rock += uGlow * lode * vec3(0.18, 0.64, 0.31) * (0.68 * vein + 0.46 * lip + 0.17 * shoulder);
 
-  float haze = exp(-0.17 * distanceToWall);
-  vec3 air = mix(vec3(0.012, 0.015, 0.014), vec3(0.032, 0.042, 0.038),
-                 smoothstep(-0.45, 0.58, dot(ray, along)));
+  float haze = exp(-0.185 * distanceToWall) * (1.0 - smoothstep(13.0, 27.0, distanceToWall));
+  vec3 air = vec3(0.008, 0.011, 0.009);
   pixel = vec4(mix(air, rock, haze), 1.0);
 }`;
 
@@ -235,8 +264,9 @@ function mountObsidian(canvas, initialDepth) {
 }
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const productDepth = 1;
-const duration = 420;
+const productDepth = 0.64;
+const duration = 1120;
+const swapAt = 0.31;
 const clamp = (n) => Math.min(1, Math.max(0, n));
 const foreground = ':scope > :is(header, main, footer, .cavern-shards)';
 
@@ -254,7 +284,7 @@ let page = readPage(document);
 const pages = new Map([[location.pathname, Promise.resolve(page)]]);
 let listeners;
 let scrollProgress = 0;
-let depth = page.className === 'page' ? productDepth : 0;
+let depth = page.className === 'page' && !motion.matches ? productDepth : 0;
 let glow = depth ? 0.22 : 0;
 const updateCamera = mountObsidian(document.querySelector('.obsidian'), depth);
 let frame = 0;
@@ -299,11 +329,13 @@ function mountPage() {
       const extent = Math.max(1, document.documentElement.scrollHeight - height);
       scrollProgress = clamp(scrollY / extent);
       // Measure the layout boxes. Only their children move.
-      const heroExit = clamp(scrollY / Math.max(hero.offsetHeight, height * 0.38));
-      const stage = clamp(1 - (showcase.getBoundingClientRect().top - height * 0.12) / (height * 0.48));
+      const heroExit = clamp(scrollY / Math.min(hero.offsetHeight, height * 0.48));
+      const stage = clamp(scrollY / Math.max(1, showcase.getBoundingClientRect().top + scrollY - height * 0.12));
       const gridTop = featureGrid.getBoundingClientRect().top;
+      const handoff = clamp((height * 0.92 - gridTop) / (height * 0.36));
+      product.style.setProperty('--handoff', handoff.toFixed(4));
       const reveals = cards.map((card, i) =>
-        clamp((height * 0.98 - gridTop - card.offsetTop) / (height * 0.24) - i * 0.12));
+        clamp((height * 0.98 - gridTop - card.offsetTop) / (height * 0.26) - i * 0.10));
       product.style.setProperty('--hero-exit', heroExit.toFixed(4));
       product.style.setProperty('--stage', stage.toFixed(4));
       cards.forEach((card, i) => card.style.setProperty('--reveal', reveals[i].toFixed(4)));
@@ -356,11 +388,11 @@ async function navigate(url, push) {
   try {
     const next = await loadPage(url.pathname);
     if (id !== request || next === page) return;
-    if (!push || motion.matches) {
+    if (motion.matches) {
       swap(next, url, push);
       return;
     }
-    passage = { next, url, start: performance.now(), depth, glow };
+    passage = { next, url, push, start: performance.now(), depth, glow };
     document.body.dataset.passage = 'leaving';
     schedule();
   } catch {
@@ -372,10 +404,10 @@ async function navigate(url, push) {
 
 document.addEventListener('click', (event) => {
   const link = event.target.closest?.('#project-open, [data-cavern-return]');
-  if (!link || link.origin !== location.origin || motion.matches || event.defaultPrevented ||
+  if (!link || link.origin !== location.origin || event.defaultPrevented ||
       event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
   event.preventDefault();
-  if (!passage) navigate(new URL(link.href), true);
+  if (!passage || passage.next === page) navigate(new URL(link.href), true);
 });
 window.addEventListener('popstate', () => navigate(new URL(location.href), false));
 
@@ -389,20 +421,20 @@ function advance(time) {
   if (passage) {
     const t = motion.matches ? 1 : clamp((time - passage.start) / duration);
     const eased = t * t * (3 - 2 * t);
-    const target = passage.next.className === 'page' ? productDepth : 0;
-    // Finish the final stretch while the new foreground appears.
-    depth = passage.depth + (target - passage.depth) * 0.85 * eased;
-    glow = passage.glow + (1.0 - passage.glow) * eased;
-    if (t === 1) {
-      swap(passage.next, passage.url, true);
-      passage = null;
+    const inside = passage.next.className === 'page' && !motion.matches;
+    const target = inside ? productDepth : 0;
+    depth = passage.depth + (target - passage.depth) * eased;
+    glow = passage.glow * (1 - eased) + (inside ? 0.22 : 0) * eased + 0.92 * Math.sin(Math.PI * t) ** 2;
+    if (t >= swapAt && passage.next !== page) {
+      swap(passage.next, passage.url, passage.push);
       document.body.dataset.passage = 'arriving';
     }
+    if (t === 1) passage = null;
     moving = true;
   } else {
-    const inside = page.className === 'page';
-    const targetDepth = inside ? productDepth + scrollProgress * 0.10 : 0;
-    const targetGlow = inside ? 0.22 + scrollProgress * 0.43 : 0;
+    const inside = page.className === 'page' && !motion.matches;
+    const targetDepth = inside ? productDepth + scrollProgress * 0.18 : 0;
+    const targetGlow = inside ? 0.22 + scrollProgress * 0.34 : 0;
     const blend = motion.matches ? 1 : 1 - Math.exp(-Math.min(time - lastFrame, 64) / 115);
     depth += (targetDepth - depth) * blend;
     glow += (targetGlow - glow) * blend;

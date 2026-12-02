@@ -530,7 +530,7 @@ button:focus-visible {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  font: 600 clamp(2.5rem, 7vw, 4.25rem)/1 var(--sans);
+  font: 600 clamp(3.2rem, 7vw, 5.6rem)/0.96 var(--sans);
   letter-spacing: -0.035em;
   filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.9)) drop-shadow(0 10px 24px rgb(0 0 0 / 0.6));
 }
@@ -779,40 +779,62 @@ button:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
   [data-passage="leaving"] :is(.terminal-stage, .product, .cavern-shards),
   [data-passage="leaving"] :is(.site-bar, .site-foot) {
-    animation: cavern-depart 420ms ease-in-out both;
+    animation: cavern-depart 350ms ease-in both;
   }
-  [data-passage="arriving"] :is(.terminal-stage, .product, .site-bar, .site-foot, .cavern-shards) {
-    animation: cavern-arrive 340ms var(--ease) both;
+  [data-passage="arriving"] :is(.terminal-stage, .site-bar, .site-foot, .cavern-shards) {
+    animation: cavern-arrive 600ms var(--ease) both;
   }
 
   .hero-copy {
     transform-origin: left center;
-    translate: 0 calc(-48px * var(--hero-exit, 0));
-    scale: calc(1 - 0.055 * var(--hero-exit, 0));
-    opacity: calc(1 - 0.32 * var(--hero-exit, 0));
+    translate: calc(26px * var(--hero-exit, 0)) calc(-60px * var(--hero-exit, 0));
+    scale: calc(1 - 0.18 * var(--hero-exit, 0));
+    opacity: calc(1 - 0.55 * var(--hero-exit, 0));
   }
-  .shard { translate: 0 calc(-78px * var(--hero-exit, 0)); }
-  .showcase .slab {
+  .hero-copy > * {
+    animation: settle-copy 720ms var(--ease) backwards;
+  }
+  .hero-copy .lede { animation-delay: 80ms; }
+  .hero-copy .actions { animation-delay: 145ms; }
+  .shard {
+    translate: calc(-24px * var(--hero-exit, 0)) calc(54px * var(--hero-exit, 0));
+    animation: shard-float 9s var(--ease) infinite alternate, settle-shard 820ms var(--ease) backwards;
+  }
+
+  /* The frame travels with the scroll. The slab inside still responds to the pointer. */
+  .showcase-frame {
     --approach: calc(1 - var(--stage, 1));
-    translate: 0 calc(38px * var(--approach));
-    scale: calc(1 - 0.045 * var(--approach));
-    transform: perspective(1600px) rotateX(calc(var(--tilt-x) + 3deg * var(--approach))) rotateY(var(--tilt-y));
     transform-origin: center top;
+    transform: translateY(calc(28px * var(--approach) + 32px * var(--handoff, 0)))
+      perspective(1500px) rotateX(calc(6deg * var(--approach) - 2deg * var(--handoff, 0)))
+      scale(calc(1 - 0.105 * var(--approach) - 0.045 * var(--handoff, 0)));
+    filter: brightness(calc(1 - 0.21 * var(--handoff, 0)));
   }
-  .showcase figcaption { translate: 0 calc(38px * (1 - var(--stage, 1))); }
-  .more { margin-top: 2rem; }
+  .showcase .slab { animation: settle-slab 840ms var(--ease) backwards; }
+  .showcase figcaption { opacity: calc(0.7 + 0.3 * var(--stage, 1)); }
   .feature {
-    translate: 0 calc(22px * (1 - var(--reveal, 1)));
-    opacity: calc(0.65 + 0.35 * var(--reveal, 1));
+    transform-origin: left top;
+    translate: 0 calc(38px * (1 - var(--reveal, 1)));
+    scale: calc(0.97 + 0.03 * var(--reveal, 1));
+    opacity: calc(0.43 + 0.57 * var(--reveal, 1));
   }
+  .more { margin-top: 2rem; }
 }
 
 @keyframes cavern-depart {
-  to { scale: 0.955; opacity: 0.08; }
+  to { scale: 0.95; opacity: 0; }
 }
 @keyframes cavern-arrive {
   from { opacity: 0.12; }
-  to { opacity: 1; }
+}
+@keyframes settle-copy {
+  from { transform: translate(-12px, 24px); opacity: 0; }
+}
+@keyframes settle-shard {
+  from { scale: 0.76; opacity: 0.12; }
+}
+@keyframes settle-slab {
+  from { translate: 0 42px; opacity: 0.08; }
 }
 
 @media (prefers-reduced-motion: reduce) {
