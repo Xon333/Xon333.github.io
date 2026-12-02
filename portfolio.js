@@ -1,3 +1,4 @@
+import './sculpt.js';
 import { mountAtlas, mountT3oxide, stepFocus } from './demos.js';
 
 const list = document.querySelector('.project-list');
@@ -38,14 +39,23 @@ function selectProject(project) {
   demos[project.panel.id].show();
 }
 
-// Only focused lists take arrow keys; the page never captures the wheel or touch scrolling.
+// Arrow shortcuts apply only inside the project list or its demo.
 const projectButtons = projects.map(({ button }) => button);
-list.addEventListener('keydown', (event) => {
-  stepFocus(event, projectButtons);
-});
-
 for (const project of projects) {
   project.button.addEventListener('click', () => selectProject(project));
+  project.button.addEventListener('keydown', (event) => {
+    if (stepFocus(event, projectButtons)) return;
+    if (event.key !== 'ArrowRight' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    selectProject(project);
+    demos[project.panel.id].focusItem();
+  });
+  project.panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.matches('input, textarea') || event.target.isContentEditable) return;
+    event.preventDefault();
+    project.button.focus();
+  });
 }
 
 document.querySelector('.terminal-status').hidden = false;

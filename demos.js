@@ -21,7 +21,7 @@ export function stepFocus(event, buttons, activate = true) {
   event.preventDefault();
   const step = event.key === 'ArrowDown' ? 1 : -1;
   const next = buttons[(index + step + buttons.length) % buttons.length];
-  next.focus({ preventScroll: true });
+  next.focus();
   if (activate) next.click();
   return true;
 }
@@ -327,6 +327,10 @@ export function mountT3oxide(root) {
 
   render();
   return {
+    focusItem() {
+      const currentButton = buttons.find((button) => button.dataset.thread === current);
+      (selectThread.getClientRects().length ? selectThread : currentButton).focus();
+    },
     show() {
       if (started) return;
       started = true;
@@ -415,6 +419,9 @@ export function mountAtlas(root) {
   }
 
   return {
+    focusItem() {
+      listButtons.find((button) => button.dataset.part === selected).focus();
+    },
     show() {
       paint();
     },

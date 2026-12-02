@@ -8,7 +8,7 @@
   <title>Xon333 · Projects</title>
   <link rel="canonical" href="https://otishz.com/">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2 29 12 23 30H9L3 12Z%22 fill=%22%23070a0d%22 stroke=%22%237fd8ea%22 stroke-width=%222%22/%3E%3C/svg%3E">
-  <link rel="preload" href="/assets/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/OpenMonoNerd-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/portfolio.css">
   <script type="module" src="/portfolio.js"></script>
   <script type="module" src="/obsidian.js"></script>
@@ -16,8 +16,12 @@
 <body class="home">
   <canvas class="obsidian" aria-hidden="true"></canvas>
 
+  <div class="cavern-shards" aria-hidden="true">
+    <div class="cavern-shard"><img src="/assets/obsidian-shard.svg" width="240" height="320" alt=""></div>
+  </div>
+
   <main class="terminal-stage">
-    <section class="terminal" aria-labelledby="terminal-directory">
+    <section class="terminal" data-sculpt="0.45" aria-labelledby="terminal-directory">
       <div class="terminal-bar">
         <span class="terminal-mark prompt" aria-hidden="true">&gt;_</span>
         <h1 class="terminal-directory" id="terminal-directory">~/xon333/projects</h1>
@@ -146,7 +150,7 @@
 
       <div class="terminal-status" hidden>
         <span class="selection" id="project-position"></span>
-        <span class="keyboard-help"><kbd>↑</kbd><kbd>↓</kbd> browse</span>
+        <span class="keyboard-help"><kbd>↑</kbd><kbd>↓</kbd> browse · <kbd>→</kbd> demo · <kbd>←</kbd> projects</span>
       </div>
     </section>
   </main>
