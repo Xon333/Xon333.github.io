@@ -34,69 +34,105 @@ vec3 fracture(vec2 p) {
   return vec3(a + dot(f - corner, slope), slope);
 }
 
-void main() {
-  vec2 viewport = gl_FragCoord.xy / uResolution;
-  vec2 aspect = vec2(uResolution.x / uResolution.y, 1.0);
-  float lens = mix(2.65, 1.65, smoothstep(0.0, 1.0, uTravel));
-  vec2 ray = (viewport - vec2(0.48, 0.54)) * aspect * lens;
+// A sloping fault cuts both banks. Its wider entrance opens around the terminal.
+float fault(float z) {
+  return 0.95 * sin(z * 0.18) + 0.48 * sin(z * 0.37 + 0.8);
+}
 
-  // The banks have a fixed cross-section extruded along the camera's path.
-  // A ray to the same stone keeps its bearing as the camera moves forward.
-  vec2 across = vec2(0.88, 0.475);
-  vec2 along = vec2(-across.y, across.x);
-  float run = dot(ray, along);
-  float acrossRay = dot(ray, across);
-  float radius = max(length(ray), 0.0001);
-  float bearing = run / radius;
-  float recess = smoothstep(0.2, 0.95, abs(bearing));
-  float bend = 0.16 * sin(2.4 * bearing + 0.4) + 0.05 * sin(4.3 * bearing - 0.85);
-  float crossRay = acrossRay - radius * 0.375 * recess * bend;
-  float bank = crossRay < 0.0 ? -1.0 : 1.0;
-  float aperture = 1.0 + 0.375 * recess * (0.25 * sin(2.8 * bearing + bank * 1.9)
-                                         + 0.10 * sin(4.2 * bearing - bank * 0.7));
-  float distanceToWall = aperture / max(abs(crossRay), 0.001);
+float fold(float x) {
+  return abs(fract(x) * 2.0 - 1.0);
+}
 
-  // Every face, chip and seam uses this same world-space intersection.
-  vec2 origin = vec2(bank * 7.24, uTravel);
-  vec2 hit = origin + vec2(run, 1.0) * distanceToWall;
-  mat2 bedding = mat2(2.64, 0.72, -1.02, 2.08);
-  vec2 bed = bedding * hit;
-  vec3 plates = fracture(bed * 0.68);
-  vec3 chips = fracture(bed * 2.4 + plates.x * 0.6);
-  vec2 grainUV = bed * vec2(0.17, 0.28);
-  vec2 texel = 1.0 / vec2(textureSize(uObsidian, 0));
-  float grain = texture(uObsidian, grainUV).g;
-  vec2 ridges = vec2(texture(uObsidian, grainUV + vec2(texel.x, 0.0)).g,
-                     texture(uObsidian, grainUV + vec2(0.0, texel.y)).g) - grain;
-  vec3 normal = normalize(vec3(plates.yz + 0.34 * chips.yz + 3.2 * ridges, 0.68));
-  vec3 light = normalize(vec3(-0.72, 0.62, 0.24));
-  float grazing = max(dot(normal, light), 0.0);
-  float glint = pow(grazing, 5.0);
-  vec3 rock = mix(vec3(0.068, 0.064, 0.059), vec3(0.252, 0.238, 0.217),
-                  0.60 * grazing + 0.24 * plates.x + 0.16 * grain);
-  rock *= 0.56 + 2.7 * grain;
-  rock += vec3(0.22, 0.212, 0.19) * glint * (0.45 + grain);
+// Positive in the passage. The banks have different bedding and broken shelves.
+// Each shelf has an inclined top, a steep lip, and a recessed underside.
+float clearance(vec3 p) {
+  float crosscut = p.x - fault(p.z) - 0.14 * p.y;
+  float bank = sign(crosscut);
+  vec2 bed = p.yz + bank * vec2(3.1, 7.4);
+  float joint = fold(dot(bed, vec2(0.11, 0.16)));
+  float course = fold(dot(bed, vec2(0.19, -0.035)) + 0.14 * joint);
+  float shelf = clamp((course - 0.38) * 2.9, 0.0, 0.88);
+  float splinter = abs(fold(dot(bed, vec2(0.26, 0.12))) - 0.6 * joint);
+  float mouth = 2.15 * (1.0 - smoothstep(-1.5, 6.5, p.z));
+  float width = 3.05 + mouth + 1.45 * joint - shelf + 0.56 * splinter;
+  return width - abs(crosscut);
+}
 
-  // Fold a ribbon of ore through the strata. Chips split the mineral into
-  // translucent faces, with a bright lip on just one side of each ribbon.
-  float strata = bed.y * 0.45 + bed.x * 0.27 + plates.x * 1.10 + chips.x * 0.15;
+vec3 faceNormal(vec3 p) {
+  const float e = 0.003;
+  float d = clearance(p);
+  return normalize(vec3(clearance(p + vec3(e, 0, 0)) - d,
+                        clearance(p + vec3(0, e, 0)) - d,
+                        clearance(p + vec3(0, 0, e)) - d));
+}
+
+float stoneGrain(vec3 p, vec3 n, float lod) {
+  vec3 weight = pow(abs(n), vec3(4.0));
+  weight /= dot(weight, vec3(1));
+  p *= 0.24;
+  return dot(weight, vec3(textureLod(uObsidian, p.yz, lod).g,
+                          textureLod(uObsidian, p.zx, lod).g,
+                          textureLod(uObsidian, p.xy, lod).g));
+}
+
+vec3 stone(vec3 p, vec3 ray, float footprint) {
+  vec3 n = faceNormal(p);
+  float surfaceFootprint = footprint / max(0.12, abs(dot(n, ray)));
+  float grain = stoneGrain(p, n, log2(max(1.0, surfaceFootprint * 0.24 * float(textureSize(uObsidian, 0).x))));
+  vec2 bed = vec2(dot(p, vec3(0.34, 0.91, -0.29)), dot(p, vec3(-0.49, 0.21, 0.86)));
+  vec3 plates = fracture(bed * 0.93);
+  vec3 chips = fracture(bed * 3.1 + plates.x * 0.45);
+  vec3 cut = vec3(0.34, 0.91, -0.29) * plates.y + vec3(-0.49, 0.21, 0.86) * plates.z;
+  n = normalize(n + 0.37 * (cut - n * dot(cut, n)));
+
+  vec3 light = normalize(vec3(-0.44, 0.79, -0.50));
+  float key = max(dot(n, light), 0.0);
+  float fill = max(dot(n, normalize(vec3(0.74, 0.26, -0.61))), 0.0);
+  float glint = pow(max(dot(n, normalize(light - ray)), 0.0), 15.0);
+  float tone = (0.060 + 0.23 * key + 0.105 * fill) * (0.65 + 1.35 * grain + 0.26 * plates.x);
+  vec3 rock = vec3(0.97, 0.985, 1.0) * tone + vec3(0.26, 0.27, 0.28) * glint;
+
+  // A cut through a mineral layer exposes a jagged ribbon and a pale crystal lip.
+  float strata = dot(p, vec3(-0.22, 0.33, 0.16)) + plates.x * 0.58 + chips.x * 0.13;
   float seam = fract(strata) - 0.5;
-  float aa = clamp(fwidth(strata), 0.001, 0.045);
-  float width = 0.012 + 0.085 * pow(plates.x, 2.0);
-  float vein = 1.0 - smoothstep(width, width + aa, abs(seam));
-  float lip = 1.0 - smoothstep(0.002, 0.004 + aa, abs(seam + width * 0.62));
-  float hairline = 1.0 - smoothstep(0.002, 0.003 + aa, abs(seam - 0.115 - chips.x * 0.08));
+  float aa = clamp(surfaceFootprint * 0.8, 0.001, 0.065);
+  float width = 0.014 + 0.067 * plates.x * plates.x;
+  float vein = 1.0 - smoothstep(width - aa, width + aa, abs(seam));
+  float lip = 1.0 - smoothstep(0.001, 0.006 + aa, abs(seam + width * 0.58));
   vec3 crystal = fracture(bed * vec2(6.4, 12.0));
-  float flash = pow(clamp(0.5 + dot(crystal.yz, light.xy) * 0.65, 0.0, 1.0), 3.0);
-  vec3 ore = mix(vec3(0.048, 0.48, 0.24), vec3(0.35, 0.72, 0.49), smoothstep(0.3, 0.8, chips.x));
-  float lode = smoothstep(0.20, 0.60, plates.x + 0.12 * chips.x);
-  rock += (1.0 + 1.22 * uGlow) * ore * lode * (vein * (0.13 + 0.07 * uGlow + 0.71 * flash) + 0.65 * lip + 0.20 * hairline);
-  rock += vec3(0.76, 0.83, 0.70) * vein * lode * pow(flash, 4.0);
+  float flash = pow(clamp(0.5 + dot(crystal.yz, vec2(-0.44, 0.79)), 0.0, 1.0), 3.0);
+  float lode = smoothstep(0.20, 0.64, plates.x + chips.x * 0.15);
+  vec3 jade = mix(vec3(0.070, 0.37, 0.23), vec3(0.32, 0.64, 0.47), chips.x);
+  return rock + lode * vein * ((0.51 + 1.52 * uGlow) * jade
+                            + (0.28 * lip + 0.42 * flash) * vec3(0.63, 0.80, 0.69));
+}
 
-  float haze = exp(-0.17 * distanceToWall);
-  vec3 air = mix(vec3(0.054, 0.051, 0.046), vec3(0.116, 0.109, 0.096),
-                 smoothstep(-0.45, 0.58, dot(ray, along)));
-  pixel = vec4(mix(air, rock, haze), 1.0);
+void main() {
+  vec2 uv = (gl_FragCoord.xy - uResolution * vec2(0.48, 0.54)) / uResolution.y;
+  const vec2 across = vec2(0.88, 0.475);
+  vec3 ray = normalize(vec3(dot(uv, across), dot(uv, vec2(-across.y, across.x)), 0.72));
+  float z = -3.2 + 9.0 * uTravel;
+  vec3 camPos = vec3(fault(z), 0.16 + 0.035 * z, z);
+  vec3 air = mix(vec3(0.006, 0.009, 0.008), vec3(0.015, 0.022, 0.019),
+                 smoothstep(-0.55, 0.8, ray.y));
+  const float farClip = 34.0;
+  // Bound how quickly either bank can approach this ray along its three axes.
+  float approach = dot(abs(ray), vec3(1.0, 2.15, 2.05));
+  float t = 0.0;
+  vec3 color = air;
+  for (int i = 0; i < 40; ++i) {
+    vec3 p = camPos + t * ray;
+    float gap = clearance(p);
+    float footprint = max(0.0015, t / (0.72 * uResolution.y));
+    if (gap < 0.008 + 0.55 * footprint) {
+      float visibility = exp(-0.057 * t) * (1.0 - smoothstep(23.0, farClip, t));
+      color = mix(air, stone(p, ray, footprint), visibility);
+      break;
+    }
+    t += gap / approach;
+    if (t > farClip) break;
+  }
+  pixel = vec4(color, 1.0);
 }`;
 
 function createProgram(gl) {
@@ -127,16 +163,19 @@ function mountObsidian(canvas, initialDepth) {
   let glow = 0;
   let frame = 0;
   let canDraw = false;
-  let lastDraw = 0;
+  let lastDraw = -Infinity;
+  const stillPixels = 560000;
+  let movingPixels = stillPixels;
+  let moving = false;
 
   function schedule() {
     if (canDraw && !frame) frame = requestAnimationFrame(draw);
   }
 
-  function draw(time) {
+  function draw(time, force = false) {
     frame = 0;
     const elapsed = time - lastDraw;
-    if (elapsed < 1000 / 30) {
+    if (!force && elapsed < 1000 / 30 - 0.6) {
       schedule();
       return;
     }
@@ -144,10 +183,10 @@ function mountObsidian(canvas, initialDepth) {
 
     const { clientWidth: width, clientHeight: height } = canvas;
     if (!width || !height) return;
-    // Keep fine detail on mobile while bounding the work of each full-screen draw.
-    const scale = Math.min(devicePixelRatio, 1.25, Math.sqrt(1500000 / (width * height)));
-    const pixelsWide = Math.round(width * scale);
-    const pixelsHigh = Math.round(height * scale);
+    const budget = moving ? movingPixels : stillPixels;
+    const scale = Math.min(devicePixelRatio, 1.25, Math.sqrt(budget / (width * height)));
+    const pixelsWide = Math.max(1, Math.floor(width * scale));
+    const pixelsHigh = Math.max(1, Math.floor(height * scale));
     if (canvas.width !== pixelsWide || canvas.height !== pixelsHigh) {
       canvas.width = pixelsWide;
       canvas.height = pixelsHigh;
@@ -159,6 +198,17 @@ function mountObsidian(canvas, initialDepth) {
     gl.uniform1f(glowUniform, glow);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     canvas.toggleAttribute('data-rendered', true);
+
+    // Measure the next frame boundary without waiting on the GPU. Use a smaller
+    // buffer during travel on slow devices, then resolve the stone at rest.
+    requestAnimationFrame((next) => {
+      const ms = next - time;
+      if (ms > 42 && !document.hidden) {
+        movingPixels = Math.min(movingPixels, Math.max(8192, pixelsWide * pixelsHigh * 24 / ms));
+      } else if (!moving && ms < 28) {
+        movingPixels = stillPixels;
+      }
+    });
   }
 
   function initialize() {
@@ -199,11 +249,14 @@ function mountObsidian(canvas, initialDepth) {
   window.addEventListener('resize', schedule);
   image.addEventListener('load', initialize, { once: true });
   image.src = new URL('./assets/obsidian-bg.webp', import.meta.url);
-  return (depth, lift) => {
-    if (travel === depth && glow === lift) return;
+  return (depth, lift, inMotion, time) => {
+    if (travel === depth && glow === lift && moving === inMotion) return;
+    moving = inMotion;
     travel = depth;
     glow = lift;
-    schedule();
+    if (!canDraw) return;
+    cancelAnimationFrame(frame);
+    draw(time, lift === 1 || !moving);
   };
 }
 
@@ -387,7 +440,7 @@ function advance(time) {
     }
   }
   lastFrame = time;
-  updateCamera?.(depth, glow);
+  updateCamera?.(depth, glow, moving, time);
   if (moving) schedule();
 }
 
