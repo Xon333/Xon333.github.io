@@ -47,6 +47,7 @@ export function mountPortfolio() {
   function navigateProjects(event) {
     const { target, key } = event;
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (target.closest?.('input, textarea, select') || target.isContentEditable) return;
     if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) return;
     event.preventDefault();
 
