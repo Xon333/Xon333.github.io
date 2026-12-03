@@ -1,2 +1,173 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Stanza</title><meta http-equiv="refresh" content="0; url=/stanza/"><link rel="canonical" href="https://otishz.com/stanza/"></head><body><p><a href="/stanza/">Continue to Stanza</a></p></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#010203">
+  <meta name="description" content="Explore software projects by Xon333.">
+  <title>Xon333 · Projects</title>
+  <link rel="canonical" href="https://otishz.com/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2 29 12 23 30H9L3 12Z%22 fill=%22%23070a0d%22 stroke=%22%237fd8ea%22 stroke-width=%222%22/%3E%3C/svg%3E">
+  <link rel="preload" href="/assets/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/OpenMonoNerd-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/portfolio.css">
+  <script type="module" src="/obsidian.js?passage"></script>
+  <link rel="modulepreload" href="/portfolio.js?passage">
+</head>
+<body class="home">
+  <canvas class="obsidian" aria-hidden="true"></canvas>
+
+  <div class="cavern-shards" aria-hidden="true">
+    <div class="cavern-shard"><img src="/assets/obsidian-shard.svg" width="240" height="320" alt=""></div>
+  </div>
+
+  <main class="terminal-stage">
+    <section class="terminal" data-sculpt="2.8" aria-labelledby="terminal-directory">
+      <div class="terminal-shell">
+        <div class="terminal-bar">
+          <span class="terminal-mark prompt" aria-hidden="true">&gt;_</span>
+          <h1 class="terminal-directory" id="terminal-directory">~/xon333/projects</h1>
+          <a class="terminal-github" href="https://github.com/Xon333" aria-label="Xon333 on GitHub">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+            </svg>
+          </a>
+        </div>
+
+        <div class="terminal-body">
+          <nav class="project-list" aria-label="Projects">
+            <p class="command" aria-hidden="true"><span class="prompt">$</span> ls</p>
+            <ul>
+              <li><a href="/t3oxide/" data-project="t3oxide">t3oxide</a></li>
+              <li><a href="https://github.com/Xon333/human-atlas" data-project="atlas">human-atlas</a></li>
+            </ul>
+          </nav>
+
+          <div class="project-preview">
+            <div class="preview-head">
+              <p class="command" aria-live="polite"><span class="prompt" aria-hidden="true">$</span> inspect <span id="project-name">t3oxide</span><span class="cursor" aria-hidden="true"></span></p>
+              <a id="project-open" aria-label="Open t3oxide" title="Open t3oxide" href="/t3oxide/">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 3.5H3.5v9h9V9M8.5 2.5h5v5m0-5-6 6"/>
+                </svg>
+              </a>
+            </div>
+
+            <!-- t3oxide: a browser-native replay of the terminal client with sample threads. -->
+            <section class="demo tui" id="demo-t3oxide" aria-label="t3oxide sample workspace">
+              <header class="demo-bar">
+                <span class="demo-title">Sample workspace</span>
+              </header>
+              <div class="tui-grid">
+                <div class="tui-browse" role="group" aria-label="Sample threads">
+                  <label class="thread-picker" hidden>Thread <select aria-label="Sample thread"></select></label>
+                  <p class="tui-heading">Pinned hubs</p>
+                  <button type="button" class="thread" data-thread="release" data-state="hub" aria-pressed="true">Release hub</button>
+                  <button type="button" class="thread" data-thread="design" data-state="hub" aria-pressed="false">Design hub</button>
+                  <button type="button" class="thread" data-thread="docs" data-state="running" aria-pressed="false">Docs hub</button>
+                  <p class="tui-heading tui-needs">Needs you <span id="tui-needs">(2)</span></p>
+                  <button type="button" class="thread" data-thread="packaging" data-state="failed" aria-pressed="false">Packaging check</button>
+                  <button type="button" class="thread" data-thread="notes" data-state="waiting" aria-pressed="false">Release notes</button>
+                  <p class="tui-heading">Studio</p>
+                  <button type="button" class="thread" data-thread="build" data-state="done" aria-pressed="false">Build verification</button>
+                </div>
+                <div class="tui-main">
+                  <div class="tui-head">
+                    <span id="tui-title">Release hub</span>
+                    <div class="tui-panes" role="group" aria-label="Workspace panes">
+                      <button type="button" aria-controls="tui-log" aria-pressed="true">Thread</button>
+                      <button type="button" aria-controls="tui-activity" aria-pressed="false">Activity</button>
+                    </div>
+                  </div>
+                  <div class="tui-log" id="tui-log" aria-live="polite">
+                    <div class="msg msg-you"><b>You</b><p>Check the release candidate and prepare the handoff.</p></div>
+                    <div class="msg msg-agent"><b>Agent</b><p class="msg-title">Release candidate ready</p><p>Build and smoke checks passed. Drafts recover after reopening.</p></div>
+                  </div>
+                  <dl class="tui-activity" id="tui-activity" hidden></dl>
+                  <form class="tui-composer" id="tui-composer">
+                    <span class="prompt" aria-hidden="true">›</span>
+                    <input id="tui-input" name="message" autocomplete="off" spellcheck="false" enterkeyhint="send" aria-label="Message the sample agent" placeholder="Message Release hub">
+                    <button type="submit" aria-label="Send message" title="Send message">↵</button>
+                  </form>
+                  <div class="tui-status">
+                    <span class="chip chip-effort" id="tui-state">hub</span>
+                    <span class="tui-run" id="tui-run"></span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Human Atlas: region list, layers and the amber selection highlight. -->
+            <section class="demo" id="demo-atlas" aria-label="Human Atlas sample region" hidden>
+              <header class="demo-bar">
+                <span class="demo-title">Elbow study</span>
+              </header>
+              <div class="atlas-grid">
+                <div class="atlas-side">
+                  <p class="atlas-crumb">Upper limb</p>
+                  <div class="atlas-list" role="group" aria-label="Structures">
+                    <button type="button" data-part="humerus" data-layer="bone" aria-pressed="true">Humerus</button>
+                    <button type="button" data-part="radius" data-layer="bone" aria-pressed="false">Radius</button>
+                    <button type="button" data-part="ulna" data-layer="bone" aria-pressed="false">Ulna</button>
+                    <button type="button" data-part="biceps" data-layer="muscle" aria-pressed="false">Biceps brachii</button>
+                    <button type="button" data-part="brachialis" data-layer="muscle" aria-pressed="false">Brachialis</button>
+                    <button type="button" data-part="triceps" data-layer="muscle" aria-pressed="false">Triceps brachii</button>
+                  </div>
+                  <div class="atlas-tools" role="group" aria-label="View">
+                    <button type="button" data-toggle="bone" aria-pressed="true">Bones</button>
+                    <button type="button" data-toggle="muscle" aria-pressed="true">Muscles</button>
+                    <button type="button" data-toggle="side" aria-pressed="false">Left</button>
+                    <button type="button" data-toggle="isolate" aria-pressed="false">Isolate</button>
+                  </div>
+                </div>
+                <div class="atlas-view">
+                  <svg class="atlas-figure" id="atlas-figure" viewBox="0 0 220 260" role="img" aria-label="Schematic right elbow with bones and muscles">
+                    <defs>
+                      <pattern id="atlas-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="currentColor" stroke-opacity="0.07"/></pattern>
+                    </defs>
+                    <rect width="220" height="260" fill="url(#atlas-grid)"/>
+                    <g class="atlas-flip">
+                      <g class="layer-bone">
+                        <path class="part" data-part="humerus" d="M92 14c9-6 22-5 28 2 3 4 2 10-2 14l-3 70c4 6 13 10 14 20 1 8-6 13-14 12-6 4-17 4-23-1-9 1-15-6-12-13 2-7 9-12 12-18l1-71c-6-4-7-11-1-15Z"/>
+                        <path class="part" data-part="ulna" d="M92 132c6 4 14 3 18-1l2 6-6 96c3 4 2 9-3 10-5 1-9-3-8-8l-5-94c-2-3-1-7 2-9Z"/>
+                        <path class="part" data-part="radius" d="M117 134c5-2 10 1 10 6l-1 8 9 82c4 3 4 9-1 11-6 2-11-1-11-6l-8-84c-3-4-3-9 2-12Z"/>
+                      </g>
+                      <g class="layer-muscle">
+                        <path class="part" data-part="biceps" d="M121 36c14 10 18 34 15 58-2 14-6 26-12 36l-6-2c3-14 3-30 0-48-2-16-2-30 3-44Z"/>
+                        <path class="part" data-part="brachialis" d="M112 76c7 10 9 24 8 38l-3 22-10 4c-2-12-3-26-1-40 1-10 3-18 6-24Z"/>
+                        <path class="part" data-part="triceps" d="M88 30c-12 12-16 34-14 56 1 14 5 24 12 30l6-6c-4-14-5-30-3-48 1-12 1-22-1-32Z"/>
+                      </g>
+                    </g>
+                    <g class="atlas-label" id="atlas-label">
+                      <path id="atlas-leader" d="M160 60H186" stroke="currentColor"/>
+                      <text id="atlas-tag" x="160" y="54">Humerus</text>
+                    </g>
+                  </svg>
+                  <div class="atlas-info" aria-live="polite">
+                    <p><strong class="atlas-name" id="atlas-name">Humerus</strong> <span class="atlas-system">· <span id="atlas-system">skeletal system</span></span></p>
+                    <p class="atlas-note" id="atlas-note">Distal end forms the elbow with radius and ulna.</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div class="terminal-status" hidden>
+          <span class="selection" id="project-position"></span>
+          <svg class="nav-cue" width="32" height="21" viewBox="0 0 32 21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" role="img">
+            <title>Navigate with arrow keys</title>
+            <g stroke-opacity=".72">
+              <rect x="11.5" y=".5" width="9" height="9" rx="1.6"/>
+              <rect x=".5" y="11.5" width="9" height="9" rx="1.6"/>
+              <rect x="11.5" y="11.5" width="9" height="9" rx="1.6"/>
+              <rect x="22.5" y="11.5" width="9" height="9" rx="1.6"/>
+            </g>
+            <path stroke-width="1.25" d="m14 5.5 2-2 2 2m-12.5 8.5-2 2 2 2m8.5-2.5 2 2 2-2m8.5-1.5 2 2-2 2"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
