@@ -312,35 +312,32 @@ function mountShowcaseClips(product, signal) {
   for (const button of product.querySelectorAll('.clip-toggle')) {
     const clip = document.getElementById(button.getAttribute('aria-controls'));
     let isIntersecting = false;
+    let manualPlay = false;
     let userPaused = false;
 
-    const play = () => clip.play().catch(() => {});
     const updateButton = () => {
       button.textContent = clip.paused ? 'Play' : 'Pause';
-      button.setAttribute('aria-pressed', String(!clip.paused));
     };
-    const playIfVisible = () => {
-      if (!motion.matches && isIntersecting && !userPaused) play();
+    const updatePlayback = () => {
+      const shouldPlay = isIntersecting && (manualPlay || (!motion.matches && !userPaused));
+      if (shouldPlay) clip.play().catch(() => {});
+      else clip.pause();
     };
 
     // A user can start playback even when reduced motion blocks autoplay.
     button.addEventListener('click', () => {
       userPaused = !clip.paused;
-      if (userPaused) clip.pause();
-      else play();
+      manualPlay = !userPaused;
+      updatePlayback();
     }, { signal });
     clip.addEventListener('play', updateButton, { signal });
     clip.addEventListener('pause', updateButton, { signal });
-    motion.addEventListener('change', () => {
-      if (motion.matches) clip.pause();
-      else playIfVisible();
-    }, { signal });
+    motion.addEventListener('change', updatePlayback, { signal });
 
     const observer = new IntersectionObserver((entries) => {
       if (signal.aborted) return;
       isIntersecting = entries.at(-1).isIntersecting;
-      if (isIntersecting) playIfVisible();
-      else clip.pause();
+      updatePlayback();
     });
     observer.observe(clip);
     signal.addEventListener('abort', () => {
