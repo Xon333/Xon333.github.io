@@ -317,6 +317,7 @@ function mountShowcaseClips(product, signal) {
     let userPaused = false;
 
     const updateButton = () => {
+      button.disabled = !isIntersecting;
       button.textContent = clip.paused ? 'Play' : 'Pause';
     };
     const updatePlayback = () => {
@@ -332,6 +333,7 @@ function mountShowcaseClips(product, signal) {
 
     // A user can start playback even when reduced motion blocks autoplay.
     button.addEventListener('click', () => {
+      if (!isIntersecting) return;
       userPaused = !clip.paused;
       manualPlay = !userPaused;
       updatePlayback();
@@ -344,6 +346,7 @@ function mountShowcaseClips(product, signal) {
       if (signal.aborted) return;
       isIntersecting = entries.at(-1).isIntersecting;
       updatePlayback();
+      updateButton();
     });
     observer.observe(clip);
     signal.addEventListener('abort', () => {
