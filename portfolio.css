@@ -710,6 +710,24 @@ button:focus-visible {
   text-align: center;
 }
 
+.clip-toggle {
+  min-width: 4.25rem;
+  min-height: 1.5rem;
+  margin-inline-start: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--obsidian);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.clip-toggle:hover {
+  border-color: var(--cyan);
+  color: var(--ice);
+}
+
 .features h2 {
   margin: 0 0 1.25rem;
   font: 600 clamp(1.5rem, 3vw, 2rem)/1.15 var(--sans);

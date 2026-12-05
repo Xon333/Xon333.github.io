@@ -308,6 +308,51 @@ function loadPage(path) {
   return pages.get(path);
 }
 
+function mountShowcaseClips(product, signal) {
+  for (const button of product.querySelectorAll('.clip-toggle')) {
+    const clip = document.getElementById(button.getAttribute('aria-controls'));
+    let isIntersecting = false;
+    let userPaused = false;
+
+    const play = () => clip.play().catch(() => {});
+    const updateButton = () => {
+      button.textContent = clip.paused ? 'Play' : 'Pause';
+      button.setAttribute('aria-pressed', String(!clip.paused));
+    };
+    const playIfVisible = () => {
+      if (!motion.matches && isIntersecting && !userPaused) play();
+    };
+
+    // A user can start playback even when reduced motion blocks autoplay.
+    button.addEventListener('click', () => {
+      userPaused = !clip.paused;
+      if (userPaused) clip.pause();
+      else play();
+    }, { signal });
+    clip.addEventListener('play', updateButton, { signal });
+    clip.addEventListener('pause', updateButton, { signal });
+    motion.addEventListener('change', () => {
+      if (motion.matches) clip.pause();
+      else playIfVisible();
+    }, { signal });
+
+    const observer = new IntersectionObserver((entries) => {
+      if (signal.aborted) return;
+      isIntersecting = entries.at(-1).isIntersecting;
+      if (isIntersecting) playIfVisible();
+      else clip.pause();
+    });
+    observer.observe(clip);
+    signal.addEventListener('abort', () => {
+      observer.disconnect();
+      clip.pause();
+    }, { once: true });
+
+    updateButton();
+    button.hidden = false;
+  }
+}
+
 function mountPage() {
   listeners = new AbortController();
   const { signal } = listeners;
@@ -315,6 +360,7 @@ function mountPage() {
   const product = document.querySelector('.product');
   scrollProgress = 0;
   if (product) {
+    mountShowcaseClips(product, signal);
     const hero = product.querySelector('.product-hero');
     const showcase = product.querySelector('.showcase');
     const featureGrid = product.querySelector('.feature-grid');
