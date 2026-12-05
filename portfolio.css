@@ -694,7 +694,8 @@ button:focus-visible {
   transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
 }
 
-.slab img {
+.slab img,
+.slab video {
   display: block;
   width: 100%;
   height: auto;
@@ -707,6 +708,24 @@ button:focus-visible {
   color: var(--muted);
   font-size: 0.8125rem;
   text-align: center;
+}
+
+.clip-toggle {
+  min-width: 4.25rem;
+  min-height: 1.5rem;
+  margin-inline-start: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--obsidian);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.clip-toggle:hover {
+  border-color: var(--cyan);
+  color: var(--ice);
 }
 
 .features h2 {

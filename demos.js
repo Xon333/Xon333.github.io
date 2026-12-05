@@ -24,7 +24,7 @@ const THREADS = {
     suggestion: 'Add the install steps to the release notes',
     log: [
       { who: 'you', text: 'Check the release candidate and prepare the handoff.' },
-      { who: 'agent', title: 'Release candidate ready', text: 'Drafts survived a restart. The install notes need review.', checks: [['done', 'Release build'], ['done', 'Workspace smoke test']] },
+      { who: 'agent', title: 'Phase 3 release candidate ready', text: 'Drafts and recoverable image attachments survived a restart. The install notes need review.', checks: [['done', 'Release build'], ['done', 'Workspace smoke test']] },
     ],
     reply: { who: 'agent', title: 'Release notes updated', text: 'Added an Install section:', code: ['cargo build --locked --release', './target/release/t3oxide envs', './target/release/t3oxide rex --env desk'] },
   },
@@ -42,7 +42,7 @@ const THREADS = {
       { who: 'you', text: 'Check the shortcut guide against the current build.' },
       { who: 'agent', title: 'Working', checks: [['done', 'Read shortcut guide'], ['done', 'Check command names'], ['run', 'Verify links']] },
     ],
-    reply: { who: 'agent', text: 'F3 Browse, F4 Details and F5 Activity now match the guide.' },
+    reply: { who: 'agent', text: 'F3 Threads, F6 Hide context and F1 Actions now match the guide.' },
   },
   packaging: {
     suggestion: 'Show me the log',
@@ -50,29 +50,29 @@ const THREADS = {
       { who: 'agent', title: 'Packaging check failed', error: ['$ cargo deb', 'error: missing `license` in', '       [package.metadata.deb]'], question: { text: 'Add the license field and rerun?', options: ['Fix and rerun', 'Leave it'] } },
     ],
     answers: {
-      'Fix and rerun': { who: 'agent', title: 'Package built', checks: [['done', 'Add license = "MIT"'], ['done', 'cargo deb'], ['done', 't3oxide_0.9.0_amd64.deb']] },
+      'Fix and rerun': { who: 'agent', title: 'Package built', checks: [['done', 'Add license = "MIT"'], ['done', 'cargo deb'], ['done', 't3oxide_0.11.0_amd64.deb']] },
       'Leave it': { who: 'agent', text: 'Left as is. The check stays red until the field is added.' },
     },
     reply: { who: 'agent', text: 'The manifest has no license field for the .deb target.' },
   },
   notes: {
-    suggestion: 'Mention the keyboard fixes',
+    suggestion: 'Mention the Phase 3 shortcuts',
     log: [
-      { who: 'agent', title: 'Release notes drafted', bullets: ['Browse keeps requests easy to spot.', 'Rex Native follows the terminal palette.', 'Drafts return when you reopen a thread.'], question: { text: 'Publish these notes with the release?', options: ['Publish', 'Hold'] } },
+      { who: 'agent', title: 'Release notes drafted', bullets: ['A 32-column right rail shows thread context.', 'Type @file to find files with fuzzy completion.', 'Open optional leaf reviews in a Rex float.'], question: { text: 'Publish these notes with the release?', options: ['Publish', 'Hold'] } },
     ],
     answers: {
-      Publish: { who: 'agent', title: 'Published', text: 'Notes attached to v0.9.0. Hubs were told.' },
+      Publish: { who: 'agent', title: 'Published', text: 'Notes attached to v0.11.0.' },
       Hold: { who: 'agent', text: 'Holding. The draft stays here for later.' },
     },
-    reply: { who: 'agent', text: 'Added under Fixes: arrow keys no longer drop the selection.' },
+    reply: { who: 'agent', text: 'Added F3 Threads, F6 Hide context and F1 Actions to the notes.' },
   },
   build: {
     suggestion: 'Run it again',
     log: [
       { who: 'you', text: 'Verify the build on the release profile.' },
-      { who: 'agent', title: 'Build verified', meter: [['cargo test', 1, '142 passed'], ['clippy', 1, '0 warnings'], ['smoke', 1, '3 / 3'], ['bench', 0.82, '−4% startup']] },
+      { who: 'agent', title: 'Build verified', meter: [['Rust tests', 1, '255 passed'], ['Node tests', 1, '299 passed'], ['clippy', 1, '0 warnings'], ['smoke', 1, '3 / 3'], ['bench', 0.82, '−4% startup']] },
     ],
-    reply: { who: 'agent', title: 'Verified again', text: 'Same result · 142 passed · 0 warnings.' },
+    reply: { who: 'agent', title: 'Verified again', text: '255 Rust tests and 299 Node tests passed.' },
   },
 };
 
