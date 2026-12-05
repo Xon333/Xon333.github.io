@@ -312,6 +312,7 @@ function mountShowcaseClips(product, signal) {
   for (const button of product.querySelectorAll('.clip-toggle')) {
     const clip = document.getElementById(button.getAttribute('aria-controls'));
     let isIntersecting = false;
+    let hasScrolled = false;
     let manualPlay = false;
     let userPaused = false;
 
@@ -319,10 +320,15 @@ function mountShowcaseClips(product, signal) {
       button.textContent = clip.paused ? 'Play' : 'Pause';
     };
     const updatePlayback = () => {
-      const shouldPlay = isIntersecting && (manualPlay || (!motion.matches && !userPaused));
+      const shouldPlay = isIntersecting && (manualPlay || (hasScrolled && !motion.matches && !userPaused));
       if (shouldPlay) clip.play().catch(() => {});
       else clip.pause();
     };
+
+    window.addEventListener('scroll', () => {
+      hasScrolled = true;
+      updatePlayback();
+    }, { once: true, passive: true, signal });
 
     // A user can start playback even when reduced motion blocks autoplay.
     button.addEventListener('click', () => {
@@ -346,6 +352,7 @@ function mountShowcaseClips(product, signal) {
     }, { once: true });
 
     updateButton();
+    clip.controls = false;
     button.hidden = false;
   }
 }

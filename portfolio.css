@@ -810,11 +810,19 @@ button:focus-visible {
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.8), 0 10px 30px -8px rgb(0 0 0 / 0.9);
 }
 
-.showcase figcaption {
-  margin-top: 1.4rem;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  text-align: center;
+.workspace-story {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2rem);
+}
+
+.journey-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 0.25rem 0.65rem;
+  color: var(--ice);
+  font-size: 0.875rem;
 }
 
 .clip-toggle {
