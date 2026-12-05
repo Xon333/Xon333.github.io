@@ -694,7 +694,8 @@ button:focus-visible {
   transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
 }
 
-.slab img {
+.slab img,
+.slab video {
   display: block;
   width: 100%;
   height: auto;

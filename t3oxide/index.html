@@ -37,11 +37,68 @@
         <div class="slab" data-sculpt="2">
           <picture>
             <source srcset="/t3oxide/rex-window.webp" type="image/webp">
-            <img src="/t3oxide/rex-window.png" width="2240" height="1400" alt="t3oxide in a Rex window: pinned hubs and threads in Browse, conversations that need attention, and a release hub conversation with a draft reply.">
+            <img src="/t3oxide/rex-window.png" width="2240" height="1400" alt="t3oxide in Rex with a wide thread and a 32-column context rail on the right.">
           </picture>
         </div>
       </div>
-      <figcaption>t3oxide in Rex with sample data.</figcaption>
+      <figcaption>A wide thread in Rex with the Phase 3 context rail.</figcaption>
+    </figure>
+
+    <!-- The media event handler also runs when cavern navigation inserts this page. -->
+    <figure class="showcase">
+      <div class="showcase-frame">
+        <div class="slab" data-sculpt="2">
+          <video class="showcase-clip" autoplay loop muted playsinline preload="metadata" width="2240" height="1400" poster="/t3oxide/clip-rail-files-poster.webp" src="/t3oxide/clip-rail-files.mp4"
+            onloadstart="
+              this.onloadstart = null;
+              this.autoplay = false;
+              const start = () => {
+                const motion = matchMedia('(prefers-reduced-motion: reduce)');
+                const clips = this.closest('main').querySelectorAll('.showcase-clip');
+                const observer = new IntersectionObserver((entries) => {
+                  for (const { target, isIntersecting } of entries) {
+                    if (isIntersecting &amp;&amp; !motion.matches) target.play().catch(() => {});
+                    else target.pause();
+                  }
+                });
+                const update = () => {
+                  for (const clip of clips) {
+                    clip.autoplay = false;
+                    if (motion.matches) {
+                      observer.unobserve(clip);
+                      clip.pause();
+                    } else {
+                      observer.observe(clip);
+                    }
+                  }
+                };
+                motion.addEventListener('change', update);
+                update();
+              };
+              if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+              else start();
+            "></video>
+        </div>
+      </div>
+      <figcaption>Show the context rail and use fuzzy <code>@file</code> completion in Rex.</figcaption>
+    </figure>
+
+    <figure class="showcase">
+      <div class="showcase-frame">
+        <div class="slab" data-sculpt="2">
+          <video class="showcase-clip" autoplay loop muted playsinline preload="metadata" width="2240" height="1400" poster="/t3oxide/clip-leaf-review-poster.webp" src="/t3oxide/clip-leaf-review.mp4"></video>
+        </div>
+      </div>
+      <figcaption>Open <code>/backlog</code> in a Rex float, review work with optional <code>leaf</code>, and return to your draft.</figcaption>
+    </figure>
+
+    <figure class="showcase">
+      <div class="showcase-frame">
+        <div class="slab" data-sculpt="2">
+          <video class="showcase-clip" autoplay loop muted playsinline preload="metadata" width="2240" height="1400" poster="/t3oxide/clip-image-attach-poster.webp" src="/t3oxide/clip-image-attach.mp4"></video>
+        </div>
+      </div>
+      <figcaption>Recover an image attachment and its draft after reopening a thread.</figcaption>
     </figure>
 
     <section class="features" aria-labelledby="features-title">
