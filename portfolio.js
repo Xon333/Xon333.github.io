@@ -1,4 +1,4 @@
-import { mountAtlas, mountT3oxide, offsetItem } from './demos.js';
+import { mountLamina, mountMagi, mountT3oxide, offsetItem } from './demos.js';
 
 export function mountPortfolio() {
   const list = document.querySelector('.project-list');
@@ -20,7 +20,8 @@ export function mountPortfolio() {
 
   const demos = {
     'demo-t3oxide': mountT3oxide(document.querySelector('#demo-t3oxide')),
-    'demo-atlas': mountAtlas(document.querySelector('#demo-atlas')),
+    'demo-lamina': mountLamina(document.querySelector('#demo-lamina')),
+    'demo-magi': mountMagi(document.querySelector('#demo-magi')),
   };
   let selected = projects[0];
 
@@ -62,6 +63,8 @@ export function mountPortfolio() {
         demos[project.panel.id].focusItem();
       } else if (selected.panel.id === 'demo-t3oxide') {
         selected.panel.querySelector('.tui-panes [aria-pressed="true"]').focus();
+      } else if (selected.panel.id === 'demo-magi') {
+        demo.focusItem();
       }
     } else {
       const step = key === 'ArrowDown' ? 1 : -1;
