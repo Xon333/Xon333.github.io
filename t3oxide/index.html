@@ -32,53 +32,30 @@
       </div>
     </section>
 
-    <figure class="showcase">
-      <div class="showcase-frame">
-        <div class="slab" data-sculpt="2">
-          <picture>
-            <source srcset="/t3oxide/rex-window.webp" type="image/webp">
-            <img src="/t3oxide/rex-window.png" width="2240" height="1400" alt="t3oxide in Rex with a wide thread and a 32-column context rail on the right.">
-          </picture>
+    <div class="workspace-story">
+      <figure class="showcase" aria-label="Dashboard">
+        <div class="showcase-frame">
+          <div class="slab" data-sculpt="2">
+            <picture>
+              <source srcset="/t3oxide/launcher.webp" type="image/webp">
+              <img src="/t3oxide/launcher.png" width="2240" height="1400" alt="The t3oxide Dashboard beside Field Notes and Workspace in the Rex sidebar.">
+            </picture>
+          </div>
         </div>
-      </div>
-      <figcaption>A wide thread in Rex with the Phase 3 context rail.</figcaption>
-    </figure>
+      </figure>
 
-    <figure class="showcase">
-      <div class="showcase-frame">
-        <div class="slab" data-sculpt="2">
-          <video id="clip-rail-files" class="showcase-clip" loop muted playsinline preload="metadata" width="2240" height="1400" poster="/t3oxide/clip-rail-files-poster.webp" src="/t3oxide/clip-rail-files.mp4" aria-label="Show the context rail and use fuzzy @file completion in Rex."></video>
+      <figure class="showcase">
+        <div class="showcase-frame">
+          <div class="slab" data-sculpt="2">
+            <div class="journey-bar">
+              From Dashboard to Scratchpad
+              <button class="clip-toggle" type="button" aria-controls="rex-journey" hidden>Play</button>
+            </div>
+            <video id="rex-journey" controls loop muted playsinline preload="metadata" width="2240" height="1400" poster="/t3oxide/rex-journey-poster.webp" src="/t3oxide/rex-journey.mp4" aria-label="Open a thread in Rex, add a file and an image, then run /backlog in Scratchpad."></video>
+          </div>
         </div>
-      </div>
-      <figcaption>
-        Show the context rail and use fuzzy <code>@file</code> completion in Rex.
-        <button class="clip-toggle" type="button" aria-controls="clip-rail-files" hidden>Play</button>
-      </figcaption>
-    </figure>
-
-    <figure class="showcase">
-      <div class="showcase-frame">
-        <div class="slab" data-sculpt="2">
-          <video id="clip-scratchpad" class="showcase-clip" loop muted playsinline preload="metadata" width="2240" height="1400" poster="/t3oxide/clip-leaf-review-poster.webp" src="/t3oxide/clip-leaf-review.mp4" aria-label="Use Scratchpad in a Rex float to run /backlog and save a local note."></video>
-        </div>
-      </div>
-      <figcaption>
-        Use Scratchpad in a Rex float to run <code>/backlog</code> and save a local note.
-        <button class="clip-toggle" type="button" aria-controls="clip-scratchpad" hidden>Play</button>
-      </figcaption>
-    </figure>
-
-    <figure class="showcase">
-      <div class="showcase-frame">
-        <div class="slab" data-sculpt="2">
-          <video id="clip-image-attach" class="showcase-clip" loop muted playsinline preload="metadata" width="2240" height="1400" poster="/t3oxide/clip-image-attach-poster.webp" src="/t3oxide/clip-image-attach.mp4" aria-label="Type a draft and upload preview.gif as an attachment in the thread composer."></video>
-        </div>
-      </div>
-      <figcaption>
-        Type a draft and upload <code>preview.gif</code> as an attachment in the thread composer.
-        <button class="clip-toggle" type="button" aria-controls="clip-image-attach" hidden>Play</button>
-      </figcaption>
-    </figure>
+      </figure>
+    </div>
 
     <section class="features" aria-labelledby="features-title">
       <h2 id="features-title">What you can do</h2>

@@ -312,20 +312,28 @@ function mountShowcaseClips(product, signal) {
   for (const button of product.querySelectorAll('.clip-toggle')) {
     const clip = document.getElementById(button.getAttribute('aria-controls'));
     let isIntersecting = false;
+    let hasScrolled = false;
     let manualPlay = false;
     let userPaused = false;
 
     const updateButton = () => {
+      button.disabled = !isIntersecting;
       button.textContent = clip.paused ? 'Play' : 'Pause';
     };
     const updatePlayback = () => {
-      const shouldPlay = isIntersecting && (manualPlay || (!motion.matches && !userPaused));
+      const shouldPlay = isIntersecting && (manualPlay || (hasScrolled && !motion.matches && !userPaused));
       if (shouldPlay) clip.play().catch(() => {});
       else clip.pause();
     };
 
+    window.addEventListener('scroll', () => {
+      hasScrolled = true;
+      updatePlayback();
+    }, { once: true, passive: true, signal });
+
     // A user can start playback even when reduced motion blocks autoplay.
     button.addEventListener('click', () => {
+      if (!isIntersecting) return;
       userPaused = !clip.paused;
       manualPlay = !userPaused;
       updatePlayback();
@@ -338,6 +346,7 @@ function mountShowcaseClips(product, signal) {
       if (signal.aborted) return;
       isIntersecting = entries.at(-1).isIntersecting;
       updatePlayback();
+      updateButton();
     });
     observer.observe(clip);
     signal.addEventListener('abort', () => {
@@ -346,6 +355,7 @@ function mountShowcaseClips(product, signal) {
     }, { once: true });
 
     updateButton();
+    clip.controls = false;
     button.hidden = false;
   }
 }
