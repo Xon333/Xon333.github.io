@@ -332,7 +332,7 @@ export function mountT3oxide(root) {
   };
 }
 
-/* ---------------------------------------------------------------- Human Atlas */
+/* ---------------------------------------------------------------- Lamina */
 
 const PARTS = {
   humerus: ['Humerus', 'skeletal system', 'Its distal end meets radius and ulna at the elbow.'],
@@ -343,7 +343,7 @@ const PARTS = {
   triceps: ['Triceps brachii', 'muscular system', 'Straightens the elbow.'],
 };
 
-export function mountAtlas(root) {
+export function mountLamina(root) {
   const figure = root.querySelector('#atlas-figure');
   const flip = figure.querySelector('.atlas-flip');
   const label = figure.querySelector('#atlas-label');
@@ -420,6 +420,132 @@ export function mountAtlas(root) {
     },
     show() {
       paint();
+    },
+  };
+}
+
+/* ---------------------------------------------------------------- Magi */
+
+const MAGI_POOLS = {
+  'gpt-6.2-sol': [['codex-east', 46], ['codex-west', 72], ['codex-burst', 0], ['codex-spare', null]],
+  'gemini-4-neon': [['neon-east', null], ['neon-west', 61], ['neon-burst', 0]],
+  'gpt-6-luna': [['codex-east', 84], ['codex-west', 0], ['codex-spare', null]],
+};
+
+const MAGI_HANDOFFS = {
+  hub: 'The owning hub confirms scope and uses a deterministic tool when an exact rule applies.',
+  neon: 'Neon resolves design and policy decisions and records the acceptance check.',
+  sol: 'Sol coordinates work in waves, verifies integration and owns approved delivery.',
+  luna: 'Luna runs independent shards within quota and host limits, then returns checked evidence.',
+  codex: 'Codex implements the scoped change and verifies it against the acceptance check.',
+};
+
+export function mountMagi(root) {
+  const cores = Array.from(root.querySelectorAll('.magi-cores button'));
+  const panes = Array.from(root.querySelectorAll('.magi-pane'));
+  const command = root.querySelector('#magi-command');
+  let core = cores[0];
+  let pane = panes[0];
+
+  function selectCore(button) {
+    core = button;
+    pane = panes.find((section) => section.id === core.getAttribute('aria-controls'));
+    press(cores, core);
+    for (const section of panes) section.hidden = section !== pane;
+    command.textContent = pane.id.replace('magi-', 'magi ');
+  }
+
+  for (const button of cores) button.addEventListener('click', () => selectCore(button));
+
+  const headLabel = root.querySelector('#magi-head');
+  const pinnedLabel = root.querySelector('#magi-pinned-head');
+  const pinState = root.querySelector('#magi-pin-state');
+  const staleNote = root.querySelector('#magi-stale-note');
+  let head = Number.parseInt(headLabel.textContent, 16);
+  let pinnedHead = head;
+
+  function renderPin() {
+    const stale = head !== pinnedHead;
+    headLabel.textContent = head.toString(16);
+    headLabel.classList.toggle('is-stale', stale);
+    pinnedLabel.textContent = pinnedHead.toString(16);
+    pinState.textContent = stale ? 'STALE' : 'APPROVED';
+    pinState.classList.toggle('is-stale', stale);
+    staleNote.hidden = !stale;
+  }
+
+  root.querySelector('#magi-commit').addEventListener('click', () => {
+    head += 0x11ac7;
+    renderPin();
+  });
+  root.querySelector('#magi-repin').addEventListener('click', () => {
+    pinnedHead = head;
+    renderPin();
+  });
+
+  const model = root.querySelector('#magi-model');
+  const pools = root.querySelector('#magi-pools');
+  const recommendation = root.querySelector('#magi-recommendation');
+
+  function renderQuota() {
+    const ranked = [...MAGI_POOLS[model.value]].sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1));
+    const [instance, headroom] = ranked[0];
+    recommendation.textContent = headroom > 0
+      ? `Recommended instance: ${instance}` : 'No eligible instance in this pool.';
+    pools.replaceChildren(...ranked.map(([name, remaining]) => {
+      const state = remaining === null ? 'unknown' : remaining === 0 ? 'exhausted' : 'ok';
+      const row = el('li', 'magi-pool');
+      const bar = el('span', 'meter-bar');
+      bar.setAttribute('aria-hidden', 'true');
+      bar.style.setProperty('--fill', (remaining ?? 0) / 100);
+      row.dataset.state = state;
+      row.append(el('code', '', name), bar,
+        el('span', 'magi-quota-state', remaining === null ? state : `${state} · ${remaining}%`));
+      return row;
+    }));
+  }
+
+  model.addEventListener('change', renderQuota);
+  renderQuota();
+
+  const routes = Array.from(root.querySelectorAll('[data-route]'));
+  const traces = Array.from(root.querySelectorAll('[data-path]'));
+  const nodes = root.querySelectorAll('[data-node]');
+  const path = root.querySelector('#magi-path');
+  const handoff = root.querySelector('#magi-role');
+
+  function selectRoute(button) {
+    const route = button.dataset.route;
+    const active = traces.find((trace) => trace.dataset.path === route);
+    press(routes, button);
+    for (const trace of traces) trace.classList.toggle('is-active', trace === active);
+    for (const node of nodes) node.classList.toggle('is-active', node.dataset.node === route);
+    active.parentNode.append(active);
+    path.textContent = `hub → ${route === 'hub' ? 'tool' : route} → verify`;
+    handoff.textContent = MAGI_HANDOFFS[route];
+  }
+
+  for (const button of routes) button.addEventListener('click', () => selectRoute(button));
+  selectRoute(routes[0]);
+
+  return {
+    focusItem(step = 0) {
+      const target = document.activeElement;
+      if (!step) {
+        (target === core ? pane.querySelector('button, select') : core).focus();
+      } else if (pane.contains(target)) {
+        const controls = Array.from(pane.querySelectorAll('button, select'));
+        const next = offsetItem(controls, target, step);
+        if (pane.id === 'magi-route') selectRoute(next);
+        next.focus();
+      } else {
+        const next = offsetItem(cores, core, step);
+        selectCore(next);
+        next.focus();
+      }
+    },
+    show() {
+      selectCore(core);
     },
   };
 }

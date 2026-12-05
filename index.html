@@ -39,7 +39,8 @@
             <p class="command" aria-hidden="true"><span class="prompt">$</span> ls</p>
             <ul>
               <li><a href="/t3oxide/" data-project="t3oxide">t3oxide</a></li>
-              <li><a href="https://github.com/Xon333/human-atlas" data-project="atlas">human-atlas</a></li>
+              <li><a href="https://lamina.otishz.com" data-project="lamina">lamina</a></li>
+              <li><a href="https://github.com/Xon333/magi" data-project="magi">magi</a></li>
             </ul>
           </nav>
 
@@ -97,8 +98,8 @@
               </div>
             </section>
 
-            <!-- Human Atlas: region list, layers and the amber selection highlight. -->
-            <section class="demo" id="demo-atlas" aria-label="Human Atlas sample region" hidden>
+            <!-- Lamina: region list, layers and the amber selection highlight. -->
+            <section class="demo" id="demo-lamina" aria-label="Lamina sample region" hidden>
               <header class="demo-bar">
                 <span class="demo-title">Elbow study</span>
               </header>
@@ -148,6 +149,84 @@
                     <p class="atlas-note" id="atlas-note">Distal end forms the elbow with radius and ulna.</p>
                   </div>
                 </div>
+              </div>
+            </section>
+
+            <section class="demo" id="demo-magi" aria-label="Magi sample console" hidden>
+              <header class="demo-bar">
+                <span class="demo-title">Sample console</span>
+                <code id="magi-command">magi pin</code>
+              </header>
+              <div class="magi-console">
+                <div class="magi-cores" role="group" aria-label="Magi cores">
+                  <button type="button" aria-controls="magi-pin" aria-pressed="true"><span>MAGI-01</span>Melchior</button>
+                  <button type="button" aria-controls="magi-quota" aria-pressed="false"><span>MAGI-02</span>Balthasar</button>
+                  <button type="button" aria-controls="magi-route" aria-pressed="false"><span>MAGI-03</span>Casper</button>
+                </div>
+
+                <section class="magi-pane" id="magi-pin" aria-labelledby="magi-pin-title">
+                  <h2 id="magi-pin-title">Checkpin approval ledger</h2>
+                  <dl class="magi-comparison">
+                    <div><dt>project</dt><dd>sample/app</dd></div>
+                    <div><dt>change</dt><dd>#42</dd></div>
+                    <div><dt>head</dt><dd id="magi-head">71ac407</dd></div>
+                    <div><dt>base</dt><dd>f271b80</dd></div>
+                  </dl>
+                  <div class="magi-ledger" role="status">
+                    <strong id="magi-pin-state">APPROVED</strong>
+                    <p>Passing verdict and approval pinned to <code id="magi-pinned-head">71ac407</code>.</p>
+                    <p id="magi-stale-note" hidden>Head moved. Pin a passing verdict and approval for the new head.</p>
+                  </div>
+                  <div class="magi-actions">
+                    <button type="button" id="magi-commit">Simulate commit</button>
+                    <button type="button" id="magi-repin">Re-pin approval</button>
+                  </div>
+                </section>
+
+                <section class="magi-pane" id="magi-quota" aria-labelledby="magi-quota-title" hidden>
+                  <h2 id="magi-quota-title">Provider quota</h2>
+                  <label class="magi-model" for="magi-model">Target model
+                    <select id="magi-model">
+                      <option>gpt-6.2-sol</option>
+                      <option>gemini-4-neon</option>
+                      <option>gpt-6-luna</option>
+                    </select>
+                  </label>
+                  <div aria-live="polite">
+                    <p id="magi-recommendation"></p>
+                    <ol class="magi-pools" id="magi-pools" aria-label="Ranked sample provider instances"></ol>
+                  </div>
+                </section>
+
+                <section class="magi-pane" id="magi-route" aria-labelledby="magi-route-title" hidden>
+                  <h2 id="magi-route-title">Routing topologies</h2>
+                  <div class="magi-actions" role="group" aria-label="Sample routes">
+                    <button type="button" data-route="hub" aria-pressed="true">hub</button>
+                    <button type="button" data-route="neon" aria-pressed="false">neon</button>
+                    <button type="button" data-route="sol" aria-pressed="false">sol</button>
+                    <button type="button" data-route="luna" aria-pressed="false">luna</button>
+                    <button type="button" data-route="codex" aria-pressed="false">codex</button>
+                  </div>
+                  <svg class="magi-map" viewBox="0 0 360 150" aria-hidden="true">
+                    <g class="magi-traces">
+                      <path data-path="hub" d="M75 75H95L122 15H238L265 75H285"/>
+                      <path data-path="neon" d="M75 75H104L127 45H233L256 75H285"/>
+                      <path data-path="sol" d="M75 75H285"/>
+                      <path data-path="luna" d="M75 75H104L127 105H233L256 75H285"/>
+                      <path data-path="codex" d="M75 75H95L122 135H238L265 75H285"/>
+                    </g>
+                    <g class="magi-nodes">
+                      <g class="is-active" transform="translate(40 75)"><rect x="-35" y="-11" width="70" height="22" rx="3"/><text>hub</text></g>
+                      <g data-node="hub" transform="translate(180 15)"><rect x="-37" y="-11" width="74" height="22" rx="3"/><text>tool</text></g>
+                      <g data-node="neon" transform="translate(180 45)"><rect x="-37" y="-11" width="74" height="22" rx="3"/><text>neon</text></g>
+                      <g data-node="sol" transform="translate(180 75)"><rect x="-37" y="-11" width="74" height="22" rx="3"/><text>sol</text></g>
+                      <g data-node="luna" transform="translate(180 105)"><rect x="-37" y="-11" width="74" height="22" rx="3"/><text>luna</text></g>
+                      <g data-node="codex" transform="translate(180 135)"><rect x="-37" y="-11" width="74" height="22" rx="3"/><text>codex</text></g>
+                      <g class="is-active" transform="translate(320 75)"><rect x="-35" y="-11" width="70" height="22" rx="3"/><text>verify</text></g>
+                    </g>
+                  </svg>
+                  <p class="magi-handoff" aria-live="polite"><strong id="magi-path"></strong> <span id="magi-role"></span></p>
+                </section>
               </div>
             </section>
           </div>
