@@ -153,9 +153,9 @@
             </section>
 
             <section class="demo" id="demo-magi" aria-label="Magi sample console" hidden>
-              <header class="demo-bar">
+              <header class="demo-bar magi-bar">
                 <span class="demo-title">Sample console</span>
-                <code id="magi-command">magi pin</code>
+                <code id="magi-command" aria-live="polite">magi pin --json</code>
               </header>
               <div class="magi-console">
                 <div class="magi-cores" role="group" aria-label="Magi cores">
@@ -165,31 +165,32 @@
                 </div>
 
                 <section class="magi-pane" id="magi-pin" aria-labelledby="magi-pin-title">
-                  <h2 id="magi-pin-title">Checkpin approval ledger</h2>
+                  <h2 id="magi-pin-title">Checkpin approval ledger <code>magi.pin.v1</code></h2>
                   <dl class="magi-comparison">
                     <div><dt>project</dt><dd>sample/app</dd></div>
                     <div><dt>change</dt><dd>#42</dd></div>
                     <div><dt>head</dt><dd id="magi-head">71ac407</dd></div>
                     <div><dt>base</dt><dd>f271b80</dd></div>
                   </dl>
-                  <div class="magi-ledger" role="status">
-                    <strong id="magi-pin-state">APPROVED</strong>
+                  <div class="magi-result" role="status">
+                    <strong id="magi-pin-state">FINAL · seq 1</strong>
                     <p>Passing verdict and approval pinned to <code id="magi-pinned-head">71ac407</code>.</p>
-                    <p id="magi-stale-note" hidden>Head moved. Pin a passing verdict and approval for the new head.</p>
+                    <p id="magi-stale-note" hidden>Head moved past the pinned verdict. Re-pin approval for the current head.</p>
                   </div>
                   <div class="magi-actions">
                     <button type="button" id="magi-commit">Simulate commit</button>
                     <button type="button" id="magi-repin">Re-pin approval</button>
+                    <button type="button" id="magi-replay">Replay run</button>
                   </div>
                 </section>
 
                 <section class="magi-pane" id="magi-quota" aria-labelledby="magi-quota-title" hidden>
-                  <h2 id="magi-quota-title">Provider quota</h2>
+                  <h2 id="magi-quota-title">Provider quota <code>magi.quota.v1</code></h2>
                   <label class="magi-model" for="magi-model">Target model
                     <select id="magi-model">
-                      <option>gpt-6.2-sol</option>
-                      <option>gemini-4-neon</option>
-                      <option>gpt-6-luna</option>
+                      <option>reasoning-large</option>
+                      <option>synthesis-pro</option>
+                      <option>fast-worker</option>
                     </select>
                   </label>
                   <div aria-live="polite">
@@ -199,33 +200,30 @@
                 </section>
 
                 <section class="magi-pane" id="magi-route" aria-labelledby="magi-route-title" hidden>
-                  <h2 id="magi-route-title">Routing topologies</h2>
+                  <h2 id="magi-route-title">Pre-Dispatch Route Validator <code>magi.route.v1</code></h2>
                   <div class="magi-actions" role="group" aria-label="Sample routes">
-                    <button type="button" data-route="hub" aria-pressed="true">hub</button>
-                    <button type="button" data-route="neon" aria-pressed="false">neon</button>
-                    <button type="button" data-route="sol" aria-pressed="false">sol</button>
-                    <button type="button" data-route="luna" aria-pressed="false">luna</button>
-                    <button type="button" data-route="codex" aria-pressed="false">codex</button>
+                    <button type="button" data-route="valid" aria-pressed="true">valid</button>
+                    <button type="button" data-route="wrong_host" aria-pressed="false">wrong_host</button>
+                    <button type="button" data-route="unregistered_root" aria-pressed="false">unregistered_root</button>
+                    <button type="button" data-route="wrong_hub" aria-pressed="false">wrong_hub</button>
                   </div>
-                  <svg class="magi-map" viewBox="0 0 360 150" aria-hidden="true">
-                    <g class="magi-traces">
-                      <path data-path="hub" d="M75 75H95L122 15H238L265 75H285"/>
-                      <path data-path="neon" d="M75 75H104L127 45H233L256 75H285"/>
-                      <path data-path="sol" d="M75 75H285"/>
-                      <path data-path="luna" d="M75 75H104L127 105H233L256 75H285"/>
-                      <path data-path="codex" d="M75 75H95L122 135H238L265 75H285"/>
-                    </g>
-                    <g class="magi-nodes">
-                      <g class="is-active" transform="translate(40 75)"><rect x="-35" y="-11" width="70" height="22" rx="3"/><text>hub</text></g>
-                      <g data-node="hub" transform="translate(180 15)"><rect x="-37" y="-11" width="74" height="22" rx="3"/><text>tool</text></g>
-                      <g data-node="neon" transform="translate(180 45)"><rect x="-37" y="-11" width="74" height="22" rx="3"/><text>neon</text></g>
-                      <g data-node="sol" transform="translate(180 75)"><rect x="-37" y="-11" width="74" height="22" rx="3"/><text>sol</text></g>
-                      <g data-node="luna" transform="translate(180 105)"><rect x="-37" y="-11" width="74" height="22" rx="3"/><text>luna</text></g>
-                      <g data-node="codex" transform="translate(180 135)"><rect x="-37" y="-11" width="74" height="22" rx="3"/><text>codex</text></g>
-                      <g class="is-active" transform="translate(320 75)"><rect x="-35" y="-11" width="70" height="22" rx="3"/><text>verify</text></g>
-                    </g>
-                  </svg>
-                  <p class="magi-handoff" aria-live="polite"><strong id="magi-path"></strong> <span id="magi-role"></span></p>
+                  <div class="magi-actions magi-modes" role="group" aria-label="Validation mode">
+                    <button type="button" data-mode="enforce" aria-pressed="true">enforce</button>
+                    <button type="button" data-mode="shadow" aria-pressed="false">shadow</button>
+                  </div>
+                  <div aria-live="polite" aria-atomic="true">
+                    <dl class="magi-comparison" aria-label="Dispatch target">
+                      <div><dt>project</dt><dd id="magi-route-project"></dd></div>
+                      <div><dt>host</dt><dd id="magi-route-host"></dd></div>
+                      <div><dt>path</dt><dd id="magi-route-path"></dd></div>
+                      <div><dt>hub</dt><dd id="magi-route-hub"></dd></div>
+                    </dl>
+                    <div class="magi-result">
+                      <p class="magi-verdict"><strong id="magi-route-verdict"></strong> <code id="magi-route-reason" hidden></code> <code id="magi-route-blocked"></code></p>
+                      <p id="magi-route-note"></p>
+                    </div>
+                  </div>
+                  <p class="magi-topologies">Static Mermaid examples: <code>magi route hub|neon|sol|luna|codex</code></p>
                 </section>
               </div>
             </section>
