@@ -427,17 +427,23 @@ export function mountLamina(root) {
 /* ---------------------------------------------------------------- Magi */
 
 const MAGI_POOLS = {
-  'gpt-6.2-sol': [['codex-east', 46], ['codex-west', 72], ['codex-burst', 0], ['codex-spare', null]],
-  'gemini-4-neon': [['neon-east', null], ['neon-west', 61], ['neon-burst', 0]],
-  'gpt-6-luna': [['codex-east', 84], ['codex-west', 0], ['codex-spare', null]],
+  'reasoning-large': [['pool-east', 12, '38m'], ['pool-west', 72], ['pool-burst', 0, '2h 14m'], ['pool-spare', null]],
+  'synthesis-pro': [['pool-west', 0, '52m'], ['pool-east', 0, '1h 6m']],
+  'fast-worker': [['pool-burst', null], ['pool-spare', null]],
 };
 
-const MAGI_HANDOFFS = {
-  hub: 'The owning hub confirms scope and uses a deterministic tool when an exact rule applies.',
-  neon: 'Neon resolves design and policy decisions and records the acceptance check.',
-  sol: 'Sol coordinates work in waves, verifies integration and owns approved delivery.',
-  luna: 'Luna runs independent shards within quota and host limits, then returns checked evidence.',
-  codex: 'Codex implements the scoped change and verifies it against the acceptance check.',
+const MAGI_COMMANDS = {
+  'magi-pin': 'magi pin --json',
+  'magi-quota': 'magi quota --json',
+  'magi-route': 'magi route validate --json',
+};
+
+const MAGI_TARGET = { project: 'sample/app', host: 'runner-a', path: '/workspace/app', hub: 'release' };
+const MAGI_ROUTES = {
+  valid: { note: 'The target matches the registered route and active hub.' },
+  wrong_host: { host: 'runner-b', note: 'The route requires runner-a.' },
+  unregistered_root: { path: '/workspace/draft', note: 'No registered root or worktree matches this path.' },
+  wrong_hub: { hub: 'review', note: 'The release hub owns this route.' },
 };
 
 export function mountMagi(root) {
@@ -452,7 +458,7 @@ export function mountMagi(root) {
     pane = panes.find((section) => section.id === core.getAttribute('aria-controls'));
     press(cores, core);
     for (const section of panes) section.hidden = section !== pane;
-    command.textContent = pane.id.replace('magi-', 'magi ');
+    command.textContent = MAGI_COMMANDS[pane.id];
   }
 
   for (const button of cores) button.addEventListener('click', () => selectCore(button));
@@ -463,13 +469,14 @@ export function mountMagi(root) {
   const staleNote = root.querySelector('#magi-stale-note');
   let head = Number.parseInt(headLabel.textContent, 16);
   let pinnedHead = head;
+  let seq = 1;
 
-  function renderPin() {
+  function renderPin(status = 'FINAL') {
     const stale = head !== pinnedHead;
     headLabel.textContent = head.toString(16);
     headLabel.classList.toggle('is-stale', stale);
     pinnedLabel.textContent = pinnedHead.toString(16);
-    pinState.textContent = stale ? 'STALE' : 'APPROVED';
+    pinState.textContent = stale ? 'REFUSED · stale_head' : `${status} · seq ${seq}`;
     pinState.classList.toggle('is-stale', stale);
     staleNote.hidden = !stale;
   }
@@ -479,9 +486,12 @@ export function mountMagi(root) {
     renderPin();
   });
   root.querySelector('#magi-repin').addEventListener('click', () => {
+    if (pinnedHead === head) return;
     pinnedHead = head;
+    seq += 1;
     renderPin();
   });
+  root.querySelector('#magi-replay').addEventListener('click', () => renderPin('REPLAYED'));
 
   const model = root.querySelector('#magi-model');
   const pools = root.querySelector('#magi-pools');
@@ -490,17 +500,24 @@ export function mountMagi(root) {
   function renderQuota() {
     const ranked = [...MAGI_POOLS[model.value]].sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1));
     const [instance, headroom] = ranked[0];
-    recommendation.textContent = headroom > 0
-      ? `Recommended instance: ${instance}` : 'No eligible instance in this pool.';
-    pools.replaceChildren(...ranked.map(([name, remaining]) => {
+    if (headroom === null) {
+      recommendation.textContent = 'status: unknown → quota unavailable';
+    } else if (headroom === 0) {
+      recommendation.textContent = 'status: exhausted → defer until reset';
+    } else {
+      recommendation.textContent = `status: ok → ${instance}`;
+    }
+    pools.replaceChildren(...ranked.map(([name, remaining, reset]) => {
       const state = remaining === null ? 'unknown' : remaining === 0 ? 'exhausted' : 'ok';
       const row = el('li', 'magi-pool');
       const bar = el('span', 'meter-bar');
       bar.setAttribute('aria-hidden', 'true');
       bar.style.setProperty('--fill', (remaining ?? 0) / 100);
       row.dataset.state = state;
-      row.append(el('code', '', name), bar,
-        el('span', 'magi-quota-state', remaining === null ? state : `${state} · ${remaining}%`));
+      const reading = el('span', 'magi-quota-state',
+        remaining === null ? 'unknown' : `${state} · ${remaining}%`);
+      if (reset) reading.append(el('small', 'magi-reset', `resets ${reset}`));
+      row.append(el('code', '', name), bar, reading);
       return row;
     }));
   }
@@ -509,24 +526,41 @@ export function mountMagi(root) {
   renderQuota();
 
   const routes = Array.from(root.querySelectorAll('[data-route]'));
-  const traces = Array.from(root.querySelectorAll('[data-path]'));
-  const nodes = root.querySelectorAll('[data-node]');
-  const path = root.querySelector('#magi-path');
-  const handoff = root.querySelector('#magi-role');
+  const modes = Array.from(root.querySelectorAll('[data-mode]'));
+  const targetLabels = Object.keys(MAGI_TARGET).map((field) => [field, root.querySelector(`#magi-route-${field}`)]);
+  const verdict = root.querySelector('#magi-route-verdict');
+  const reason = root.querySelector('#magi-route-reason');
+  const blockedLabel = root.querySelector('#magi-route-blocked');
+  const routeNote = root.querySelector('#magi-route-note');
+  let route = 'valid';
+  let mode = 'enforce';
+
+  function renderRoute() {
+    const scenario = MAGI_ROUTES[route];
+    for (const [field, label] of targetLabels) label.textContent = scenario[field] ?? MAGI_TARGET[field];
+    const refused = route !== 'valid';
+    const blocked = refused && mode === 'enforce';
+    verdict.textContent = refused ? `REFUSE · ${blocked ? 'BLOCKED' : 'SHADOW'}` : 'ALLOW';
+    verdict.classList.toggle('is-refused', refused);
+    reason.hidden = !refused;
+    reason.textContent = refused ? route : '';
+    blockedLabel.textContent = `blocked: ${blocked}`;
+    routeNote.textContent = scenario.note;
+  }
 
   function selectRoute(button) {
-    const route = button.dataset.route;
-    const active = traces.find((trace) => trace.dataset.path === route);
+    route = button.dataset.route;
     press(routes, button);
-    for (const trace of traces) trace.classList.toggle('is-active', trace === active);
-    for (const node of nodes) node.classList.toggle('is-active', node.dataset.node === route);
-    active.parentNode.append(active);
-    path.textContent = `hub → ${route === 'hub' ? 'tool' : route} → verify`;
-    handoff.textContent = MAGI_HANDOFFS[route];
+    renderRoute();
   }
 
   for (const button of routes) button.addEventListener('click', () => selectRoute(button));
-  selectRoute(routes[0]);
+  for (const button of modes) button.addEventListener('click', () => {
+    mode = button.dataset.mode;
+    press(modes, button);
+    renderRoute();
+  });
+  renderRoute();
 
   return {
     focusItem(step = 0) {
@@ -536,7 +570,7 @@ export function mountMagi(root) {
       } else if (pane.contains(target)) {
         const controls = Array.from(pane.querySelectorAll('button, select'));
         const next = offsetItem(controls, target, step);
-        if (pane.id === 'magi-route') selectRoute(next);
+        if (routes.includes(next)) selectRoute(next);
         next.focus();
       } else {
         const next = offsetItem(cores, core, step);

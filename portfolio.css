@@ -465,6 +465,7 @@ button:focus-visible {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
+.magi-bar { display: flex; flex-wrap: wrap; column-gap: 0.75rem; }
 #magi-command { color: var(--cyan); }
 
 .magi-cores {
@@ -495,6 +496,7 @@ button:focus-visible {
 }
 
 .magi-pane h2 { margin: 0 0 0.45rem; color: var(--ice); font-size: 1rem; }
+.magi-pane h2 code { color: var(--muted); font-size: 0.75rem; font-weight: normal; }
 
 .magi-comparison {
   display: grid;
@@ -514,15 +516,15 @@ button:focus-visible {
 .magi-comparison dt { color: var(--muted); }
 .magi-comparison dd, #magi-pinned-head { color: var(--ice); }
 
-.magi-ledger {
+.magi-result {
   border-inline-start: 2px solid var(--jade);
   margin-block: 0.7rem;
   padding-inline-start: 0.65rem;
 }
 
-.magi-ledger:has(.is-stale) { border-color: #d3b47c; }
-#magi-pin-state { color: var(--jade); font: 600 0.81rem/1.5 var(--mono); }
-#magi-pin-state.is-stale, .magi-comparison .is-stale { color: #d3b47c; }
+.magi-result:has(.is-stale, .is-refused) { border-color: #d3b47c; }
+.magi-result strong { color: var(--jade); font: 600 0.81rem/1.5 var(--mono); }
+.magi-result strong:is(.is-stale, .is-refused), .magi-comparison .is-stale { color: #d3b47c; }
 #magi-stale-note { color: var(--muted); }
 
 .magi-actions, .magi-model { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
@@ -545,16 +547,12 @@ button:focus-visible {
 .magi-pool[data-state="exhausted"] .magi-quota-state { color: #d3b47c; }
 .magi-pool[data-state="unknown"] .meter-bar { height: 0; border-top: 1px dashed var(--muted); }
 .magi-quota-state { color: var(--muted); text-align: end; }
+.magi-reset { display: block; color: var(--muted); font: inherit; }
 
 #magi-route .magi-actions button { padding-inline: 0.44rem; font: 0.81rem/1.45 var(--mono); }
-.magi-map { display: block; width: min(100%, 22rem); margin: 0.3rem auto; }
-.magi-traces path { fill: none; stroke: var(--line); stroke-width: 1.5; }
-.magi-traces .is-active { stroke: var(--jade); stroke-width: 2; }
-.magi-nodes rect { fill: var(--obsidian); stroke: var(--line); }
-.magi-nodes text { fill: var(--muted); font: 13px var(--mono); text-anchor: middle; dominant-baseline: central; }
-.magi-nodes .is-active rect { fill: #142a24; stroke: var(--jade); }
-.magi-nodes .is-active text { fill: var(--jade); }
-.magi-handoff strong { display: block; color: var(--jade); font: 0.81rem/1.45 var(--mono); }
+.magi-modes { margin-block: 0.35rem 0.6rem; }
+.magi-verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.55rem; }
+.magi-verdict code, .magi-topologies { color: var(--muted); font-size: 0.75rem; }
 
 @media (max-width: 41rem) {
   .magi-pane { overflow: visible; }
